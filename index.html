@@ -879,11 +879,12 @@ function buildRoute(slots,free,d){
   slots.forEach(s=>s.who.forEach(([m,x])=>need.set(key(s.b,m),{w:wOf(x),m,b:s.b})));
   free.forEach(f=>{f.today.forEach(([m,x])=>need.set(key(f.b,m),{w:wOf(x),m,b:f.b}));f.unk.forEach(m=>need.set(key(f.b,m),{w:.5,m,b:f.b}))});
   const opts=[...slots.map(s=>({slot:1,b:s.b,a:s.t.a,e:s.t.b,label:s.r.ev,keys:s.who.map(([m])=>key(s.b,m))})),
-    ...free.map(f=>({slot:0,b:f.b,a:OPEN,e:CLOSE,label:"자유 방문",keys:[...f.today.map(([m])=>key(f.b,m)),...f.unk.map(m=>key(f.b,m))]}))];
+    ...free.map(f=>({slot:0,b:f.b,a:OPEN,e:CLOSE,label:"빈 시간에 들르기 (시간표 없음)",keys:[...f.today.map(([m])=>key(f.b,m)),...f.unk.map(m=>key(f.b,m))]}))];
   const start=routeStartMin(d),done=new Set(),known=k=>need.get(k).w>=1;
   // 1단계: 날짜가 확인된 사람만으로 순서 짜기 - 여러 갈래를 동시에 따라가며(빔 탐색) 가장 많이 찍는 순서를 고름
   // 점수: 그날만 나오는 사람 3, 보통 1 / 같으면 더 일찍 끝나는 쪽
-  const kOpts=opts.map(o=>({...o,kk:o.keys.filter(known)})).filter(o=>o.kk.length);
+  // 시간표에 정해진 일정만 먼저 짬 - 시간표 없는 '자유 방문' 부스는 2단계에서 빈 시간에만 넣음
+  const kOpts=opts.filter(o=>o.slot).map(o=>({...o,kk:o.keys.filter(known)})).filter(o=>o.kk.length);
   let beam=[{t:start,pos:null,done:new Set(),steps:[],sc:0}],bestS=beam[0];
   for(let depth=0;depth<30&&beam.length;depth++){
     const next=[];
@@ -915,7 +916,9 @@ function buildRoute(slots,free,d){
         const w=walkMin(pos,o.b),dur=Math.min(20,6+uk.length*2),end=t+w+dur;
         const back=nextB?walkMin(ctrOf(o.b),nextB):0;
         if(end+back>deadline)return;
-        if(!best||uk.length>best.ks.length||(uk.length===best.ks.length&&w<best.w))best={o,ks:uk,s0:t+w,dur,w}});
+        // 날짜 확인된 사람이 있는 부스를 먼저(그날만 3, 보통 1), 그다음 날짜 미공개 인원 수, 같으면 가까운 곳
+        const val=uk.reduce((a,k)=>a+(need.get(k).w>=1?need.get(k).w*10:1),0);
+        if(!best||val>best.val||(val===best.val&&w<best.w))best={o,ks:uk,s0:t+w,dur,w,val}});
       if(!best)return;
       res.push({...best,wait:0});best.ks.forEach(k=>done.add(k));t=best.s0+best.dur;pos=ctrOf(best.o.b);
     }
@@ -944,7 +947,7 @@ function routeHtml(R,d,tk,nm){
     h+=`<li class="${cls}"><span class="tm">${hm(s.s0)}–${hm(e)}</span><span class="ev">${bkHtml(s.o.b)} · ${esc(s.o.label)}</span>${mv?`<span class="mv">${mv}</span>`:""}<span class="who">${ppl}</span></li>`});
   h+=`</ol><p class="rsum">이날 남은 출연자 ${R.total}명 중 <b>${R.got}명</b>을 찍는 순서입니다${R.unkAll?` (날짜 미공개 ${R.unkAll}명 중 ${R.unkGot}명은 있으면 같이)`:""}.`;
   if(R.missed.length)h+=` 시간이 안 맞아 빠진 사람: ${R.missed.map(n=>`${esc(n.m.name)}(${n.b.code})`).join(", ")}.`;
-  h+=` 이동 시간은 지도 거리로 어림한 값이고, 한 곳에 최대 20분 머문다고 잡았습니다.</p></div>`;
+  h+=` 시간표에 정해진 일정을 먼저 넣고, 시간표 없는 부스는 그 사이 빈 시간에만 넣었습니다. 이동 시간은 지도 거리로 어림한 값이고, 한 곳에 최대 20분 머문다고 잡았습니다.</p></div>`;
   return h;
 }
 function drawRoute(){
