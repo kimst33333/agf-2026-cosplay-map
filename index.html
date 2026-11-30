@@ -140,7 +140,13 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .card .lab{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:5px;line-height:18px;border:1px solid var(--line)}
 .card .lab.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .card .nm.on{color:var(--accent);font-weight:700}
-.card .nm.off{text-decoration:line-through;opacity:.55}
+.card .nm.off{opacity:.55}
+/* 촬영 완료 표시: 이름을 누르면 가운데 줄 */
+[data-shot]{cursor:pointer;border-radius:3px}
+[data-shot]:hover{background:color-mix(in srgb,var(--hl) 35%,transparent)}
+.shot{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#e0457b;opacity:.45}
+.shotbar{font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.shotbar button{font:inherit;font-size:11.5px;border:1px solid var(--line);background:transparent;color:var(--sub);border-radius:6px;padding:1px 8px;cursor:pointer}
 .card .only{font-style:normal;font-size:10.5px;font-weight:700;background:var(--hl);color:var(--hl-ink);border-radius:4px;padding:0 4px;margin-left:2px}
 .card .dcount{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
 .card .dcount.none{color:var(--sub);font-weight:500}
@@ -548,6 +554,7 @@ const toMin=s=>{const[h,m]=s.split(":").map(Number);return h*60+m};
 function isNow(day,tm){if(todayKey()!==day)return false;const n=new Date(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=s0&&c<e0}
 
 let sel=null,cur={tab:"list",day:null};
+const SHOT=new Set((()=>{try{return JSON.parse(localStorage.getItem("agf2026_shot")||"[]")}catch(e){return[]}})());
 // 모델별 출연 날짜: ① 명단 칸·소그룹 제목에 적힌 날짜(12/4~5 등) ② 그 부스 시간표에 이름이 나오는 날
 // 근거가 없으면 null(날짜 미공개) - 추측해서 채우지 않음
 const ALLD=["12/4","12/5","12/6"];
@@ -586,6 +593,7 @@ function show(b,tab,day){
     if(!info.some(Boolean))html+=`<p class="dsum">이 부스는 날짜별 출연 정보가 아직 없습니다.</p>`;
     else if(ld){const on=info.filter(x=>x&&x.known.includes(ld)&&x.days.includes(ld)).length,ex=info.filter(x=>x&&x.known.length===3&&x.days.length===1&&x.days[0]===ld).length,unk=info.filter(x=>!x||!x.known.includes(ld)).length;
       html+=`<p class="dsum">${DAYNAME[ld]} 출연 ${on}명${ex?` (이날만 ${ex}명)`:""}${unk?` · 날짜 미공개 ${unk}명`:""}</p>`;}
+    html+=`<p class="dsum">이름을 누르면 촬영 완료로 줄이 그어집니다 (다시 누르면 취소)</p>`;
     let grp=null;html+=`<ul class="ml">`;
     b.models.forEach((m,i)=>{
       if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
@@ -594,7 +602,7 @@ function show(b,tab,day){
         dd=ALLD.map(d=>`<b class="${!x.known.includes(d)?"u":x.days.includes(d)?"y":""}" title="${x.known.includes(d)?(x.days.includes(d)?"출연":"안 나옴"):"미공개"}">${DAYNAME[d].slice(-1)}</b>`).join("");
         if(ld&&x.known.includes(ld)){st=x.days.includes(ld)?(only?"on":""):"off";if(st==="on")dd+=`<span class="only">이날만</span>`;}
       }else dd=`<i>날짜 미공개</i>`;
-      html+=`<li class="${[hitM(m,t)?"hit":"",st].join(" ")}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}<span class="dd">${dd}</span>${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
+      html+=`<li class="${[hitM(m,t)?"hit":"",st].join(" ")}"><span class="cn${SHOT.has(b.code+"|"+m.name)?" shot":""}" data-shot="${esc(b.code+"|"+m.name)}" title="눌러서 촬영 완료 표시">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}<span class="dd">${dd}</span>${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
     });
     html+=`</ul>`;
   }
@@ -654,7 +662,8 @@ svg.addEventListener("click",e=>{if(!e.target.closest(".booth")&&!e.target.close
 
 // 전체 명단 카드 - 날짜를 고르면 부스마다 출연/안 나옴/미공개로 나눠 보여줌
 const cards=document.getElementById("cards"),cardDays=document.getElementById("cardDays"),cardSum=document.getElementById("cardSum");
-const nmHtml=m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"");
+const shotSpan=(b,m)=>`<span class="${SHOT.has(b.code+"|"+m.name)?"shot":""}" data-shot="${esc(b.code+"|"+m.name)}">${esc(m.name)}</span>`;
+const nmHtml=(m,b)=>shotSpan(b,m)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"");
 function renderCards(){
   const ld=listDay;
   cardDays.innerHTML=[["all","전체"],...ALLD.map(d=>[d,DAYNAME[d]])].map(([v,l])=>`<button type="button" data-cday="${v}" aria-pressed="${(ld||"all")===v}">${l}</button>`).join("");
@@ -671,23 +680,41 @@ function renderCards(){
     const rank=({g})=>g.on.length?0:g.unk.length?1:2;list.sort((a,b)=>rank(a)-rank(b));
     cardSum.textContent=`${DAYNAME[ld]} 출연 확인 ${total}명 · 날짜 정보가 없는 부스 ${unkB}곳은 '날짜 미공개'로 따로 표시`;}
   else cardSum.textContent="날짜를 누르면 그날 나오는 사람을 부스별로 나눠 보여줍니다.";
+  shotInfo();
   cards.innerHTML="";
   list.forEach(({b,g})=>{
     const d=document.createElement("div");d.className="card"+(ld&&!g.on.length&&!g.unk.length?" dim":"");
     let body,cnt="";
-    if(!ld)body=`<div class="names">${b.models.map(nmHtml).join(" · ")}</div>`;
+    if(!ld)body=`<div class="names">${b.models.map(m=>nmHtml(m,b)).join(" · ")}</div>`;
     else{
       const only=x=>x&&x.known.length===3&&x.days.length===1?'<em class="only">이날만</em>':"";
       body="";
-      if(g.on.length)body+=`<div class="row"><span class="lab on">출연 ${g.on.length}</span>${g.on.map(([m,x])=>only(x)?`<span class="nm on">${nmHtml(m)}</span>${only(x)}`:nmHtml(m)).join(" · ")}</div>`;
-      if(g.off.length)body+=`<div class="row"><span class="lab">안 나옴</span>${g.off.map(([m])=>`<span class="nm off">${esc(m.name)}</span>`).join(" · ")}</div>`;
-      if(g.unk.length)body+=`<div class="row"><span class="lab">날짜 미공개</span>${g.unk.map(([m])=>nmHtml(m)).join(" · ")}</div>`;
+      if(g.on.length)body+=`<div class="row"><span class="lab on">출연 ${g.on.length}</span>${g.on.map(([m,x])=>only(x)?`<span class="nm on">${nmHtml(m,b)}</span>${only(x)}`:nmHtml(m,b)).join(" · ")}</div>`;
+      if(g.off.length)body+=`<div class="row"><span class="lab">안 나옴</span>${g.off.map(([m])=>`<span class="nm off">${shotSpan(b,m)}</span>`).join(" · ")}</div>`;
+      if(g.unk.length)body+=`<div class="row"><span class="lab">날짜 미공개</span>${g.unk.map(([m])=>nmHtml(m,b)).join(" · ")}</div>`;
       cnt=g.on.length?`<span class="dcount">${DAYNAME[ld].slice(-1)} ${g.on.length}명</span>`:`<span class="dcount none">${g.off.length&&!g.unk.length?"이날 없음":"미공개"}</span>`;
     }
     d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}${SCHED[b.code]?'<span class="ttag">시간표</span>':""}${cnt}</h3>${body}</button>`;
     d.querySelector("button").onclick=()=>{document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b);focusBooth(b)};
     cards.appendChild(d)});
 }
+// 촬영 완료 표시 - 이 기기 브라우저에만 저장
+function shotInfo(){
+  let bar=document.getElementById("shotbar");
+  if(!bar){bar=document.createElement("div");bar.id="shotbar";bar.className="shotbar";cardSum.after(bar)}
+  const total=BOOTHS.reduce((n,b)=>n+b.models.length,0);
+  bar.innerHTML=`<span>이름을 누르면 촬영 완료로 줄이 그어집니다 · 촬영 ${SHOT.size} / ${total}명</span>${SHOT.size?'<button type="button" id="shotReset">촬영 표시 모두 지우기</button>':""}`;
+  const r=document.getElementById("shotReset");
+  if(r)r.onclick=()=>{if(confirm("촬영 완료 표시를 모두 지울까요?")){SHOT.clear();saveShot();document.querySelectorAll(".shot").forEach(e=>e.classList.remove("shot"));shotInfo()}};
+}
+function saveShot(){try{localStorage.setItem("agf2026_shot",JSON.stringify([...SHOT]))}catch(e){}}
+document.addEventListener("click",e=>{
+  const s=e.target.closest("[data-shot]");if(!s)return;
+  e.preventDefault();e.stopPropagation();
+  const k=s.dataset.shot,on=!SHOT.has(k);on?SHOT.add(k):SHOT.delete(k);saveShot();
+  document.querySelectorAll("[data-shot]").forEach(x=>{if(x.dataset.shot===k)x.classList.toggle("shot",on)});
+  shotInfo();
+},true);
 // 명단 패널과 전체 명단의 날짜 선택을 하나로 맞춤
 function setListDay(v){listDay=v;renderCards();if(sel&&cur.tab==="list"&&panel.classList.contains("open"))show(BOOTHS.find(x=>x.code===sel),"list")}
 renderCards();
