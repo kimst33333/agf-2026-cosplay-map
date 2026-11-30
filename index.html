@@ -183,6 +183,29 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .plan .free>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
 .plan .free .who{color:var(--sub);margin-top:4px}
 .plan .free .unk{font-size:12px;color:var(--sub);margin-top:3px}
+.plan{min-width:0;max-width:100%}
+.plan .route{border:2px solid #ff2d78;border-radius:12px;padding:10px 12px;margin:10px 0 4px}
+.plan .route h3{margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.plan .route .ctl{font-size:12.5px;font-weight:400;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.plan .route input[type=time]{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;background:transparent;color:inherit}
+.plan .route .ctl button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:6px;padding:1px 8px;cursor:pointer}
+.plan .route .ctl button[aria-pressed=true]{background:#ff2d78;border-color:#ff2d78;color:#fff}
+.plan ol.rt{list-style:none;margin:0;padding:0;counter-reset:rt}
+.plan ol.rt li{display:grid;grid-template-columns:24px 96px minmax(0,1fr);gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--line);counter-increment:rt}
+.plan ol.rt li:last-child{border-bottom:0}
+.plan ol.rt li::before{content:counter(rt);width:20px;height:20px;border-radius:50%;background:#ff2d78;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.plan ol.rt .ev,.plan ol.pt .ev{min-width:0;overflow-wrap:anywhere}
+.plan ol.rt .tm{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px}
+.plan ol.rt .who,.plan ol.rt .mv{grid-column:3;font-size:12.5px;color:var(--sub)}
+.plan ol.rt li.now{background:color-mix(in srgb,#ff2d78 10%,transparent);border-radius:8px}
+.plan ol.rt li.past{opacity:.45}
+.plan .rsum{font-size:12.5px;color:var(--sub);margin-top:6px}
+@media (max-width:560px){.plan ol.rt li{grid-template-columns:22px minmax(0,1fr)}.plan ol.rt li>span,.plan ol.rt .who,.plan ol.rt .mv{grid-column:2}}
+.plan .bk .code{white-space:nowrap}
+#route{pointer-events:none}
+#route .rl{fill:none;stroke:#ff2d78;stroke-width:2.2;stroke-dasharray:5 4;opacity:.85}
+#route .rc{fill:#ff2d78;stroke:#fff;stroke-width:1.5}
+#route .rn{fill:#fff;font-size:8px;font-weight:700;text-anchor:middle;dominant-baseline:central}
 .plan .done{font-size:13px;color:var(--sub)}
 @media (max-width:560px){.plan ol.pt li{grid-template-columns:78px 1fr}.plan{padding:12px}}
 .allhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 10px}
@@ -798,6 +821,8 @@ function renderPlan(){
   const names=(list,b)=>list.map(([m,x])=>shotSpan(b,m)+(x&&x.known.length===3&&x.days.length===1?'<span class="only">이날만</span>':"")).join(" · ");
   planSum.textContent=`${DAYNAME[d]} 아직 안 찍은 출연자 ${left}명${unkN?` · 날짜 미공개 ${unkN}명`:""} · 이름을 누르면 줄이 그어지고 계획에서 빠집니다.`;
   let h="";
+  const R=buildRoute(slots,free,d);lastRoute=R;
+  h+=routeHtml(R,d,tk,nm);
   if(slots.length){
     h+=`<h3>시간이 정해진 일정</h3><ol class="pt">`;
     slots.forEach(s=>{const cls=tk&&nm>=s.t.a&&nm<s.t.b?"now":tk&&nm>=s.t.b?"past":"";
@@ -811,8 +836,107 @@ function renderPlan(){
   }
   if(!slots.length&&!free.length)h=`<p class="done">이날 볼 모델을 모두 찍었습니다.</p>`;
   planBody.innerHTML=h;
+  const rs=document.getElementById("rtStart");
+  if(rs)rs.onchange=()=>{routeStart=rs.value?toMin(rs.value):null;renderPlan()};
+  const ra=document.getElementById("rtAuto");if(ra)ra.onclick=()=>{routeStart=null;renderPlan()};
+  const rm=document.getElementById("rtMap");if(rm)rm.onclick=()=>{routeOnMap=!routeOnMap;renderPlan();if(routeOnMap)document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"})};
+  drawRoute();
   planBody.querySelectorAll("[data-pb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.pb);
     document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b,SCHED[b.code]?"time":"list",d);focusBooth(b)});
+}
+// 추천 경로: 남은(줄 안 그은) 사람을 최대한 많이 찍도록 시간표 일정·자유 부스를 고르는 순서
+// 점수 = 새로 찍을 사람(그날만 3, 보통 1, 날짜 미공개 0.5, 오늘 마지막 기회면 2.5배) ÷ 걸리는 시간(이동+대기+촬영)
+let routeStart=null,routeOnMap=false,lastRoute=null;
+const OPEN=9*60+30,CLOSE=18*60;
+const ctrOf=b=>[b.x+b.w/2,b.y+b.h/2];
+const walkMin=(p,b)=>{if(!p)return 0;const c=ctrOf(b),dd=Math.hypot(c[0]-p[0],c[1]-p[1]);return dd<8?0:Math.round(1+dd/110)};
+function routeStartMin(d){
+  if(routeStart!=null)return routeStart;
+  if(todayKey()===d){const n=NOW(),m=n.getHours()*60+n.getMinutes();if(m>OPEN)return Math.ceil(m/5)*5}
+  return OPEN;
+}
+function buildRoute(slots,free,d){
+  const key=(b,m)=>b.code+"|"+m.name,need=new Map();
+  const wOf=x=>x&&x.known.length===3&&x.days.length===1?3:1;
+  slots.forEach(s=>s.who.forEach(([m,x])=>need.set(key(s.b,m),{w:wOf(x),m,b:s.b})));
+  free.forEach(f=>{f.today.forEach(([m,x])=>need.set(key(f.b,m),{w:wOf(x),m,b:f.b}));f.unk.forEach(m=>need.set(key(f.b,m),{w:.5,m,b:f.b}))});
+  const opts=[...slots.map(s=>({slot:1,b:s.b,a:s.t.a,e:s.t.b,label:s.r.ev,keys:s.who.map(([m])=>key(s.b,m))})),
+    ...free.map(f=>({slot:0,b:f.b,a:OPEN,e:CLOSE,label:"자유 방문",keys:[...f.today.map(([m])=>key(f.b,m)),...f.unk.map(m=>key(f.b,m))]}))];
+  const start=routeStartMin(d),done=new Set(),known=k=>need.get(k).w>=1;
+  // 1단계: 날짜가 확인된 사람만으로 순서 짜기 - 여러 갈래를 동시에 따라가며(빔 탐색) 가장 많이 찍는 순서를 고름
+  // 점수: 그날만 나오는 사람 3, 보통 1 / 같으면 더 일찍 끝나는 쪽
+  const kOpts=opts.map(o=>({...o,kk:o.keys.filter(known)})).filter(o=>o.kk.length);
+  let beam=[{t:start,pos:null,done:new Set(),steps:[],sc:0}],bestS=beam[0];
+  for(let depth=0;depth<30&&beam.length;depth++){
+    const next=[];
+    beam.forEach(st=>kOpts.forEach(o=>{
+      const ks=o.kk.filter(k=>!st.done.has(k));if(!ks.length)return;
+      const w=walkMin(st.pos,o.b),s0=Math.max(st.t+w,o.a);
+      const dur=o.slot?Math.min(o.e-s0,20):Math.min(20,6+ks.length*2);
+      if(o.slot&&o.e-s0<10)return;
+      if(s0+dur>CLOSE)return;
+      const nd=new Set(st.done);ks.forEach(k=>nd.add(k));
+      next.push({t:s0+dur,pos:ctrOf(o.b),done:nd,steps:[...st.steps,{o,ks,s0,dur}],sc:st.sc+ks.reduce((a,k)=>a+need.get(k).w,0)});
+    }));
+    // 같은 사람들을 같은 시각까지 찍은 갈래는 하나만 남김
+    const seen=new Map();
+    next.forEach(n=>{const key=[...n.done].sort().join(",")+"@"+(n.steps[n.steps.length-1].o.b.code);const o=seen.get(key);if(!o||n.t<o.t)seen.set(key,n)});
+    beam=[...seen.values()].sort((a,b)=>b.sc-a.sc||a.t-b.t).slice(0,120);
+    beam.forEach(n=>{if(n.sc>bestS.sc||(n.sc===bestS.sc&&n.t<bestS.t))bestS=n});
+  }
+  bestS.done.forEach(k=>done.add(k));
+  let t,pos,steps=bestS.steps.map(x=>({...x,ks:[...x.ks]}));
+  // 같은 부스의 날짜 미공개 사람은 그 자리에서 같이
+  steps.forEach(st=>st.o.keys.forEach(k=>{if(!done.has(k)){st.ks.push(k);done.add(k)}}));
+  // 2단계: 빈 시간에 날짜 미공개 부스를 끼워 넣기(다음 일정에 늦지 않을 때만)
+  const res=[];t=start;pos=null;
+  const fill=(nextB,deadline)=>{
+    for(let g=0;g<20;g++){
+      let best=null;
+      opts.forEach(o=>{if(o.slot)return;const uk=o.keys.filter(k=>!done.has(k));if(!uk.length)return;
+        const w=walkMin(pos,o.b),dur=Math.min(20,6+uk.length*2),end=t+w+dur;
+        const back=nextB?walkMin(ctrOf(o.b),nextB):0;
+        if(end+back>deadline)return;
+        if(!best||uk.length>best.ks.length||(uk.length===best.ks.length&&w<best.w))best={o,ks:uk,s0:t+w,dur,w}});
+      if(!best)return;
+      res.push({...best,wait:0});best.ks.forEach(k=>done.add(k));t=best.s0+best.dur;pos=ctrOf(best.o.b);
+    }
+  };
+  steps.forEach(st=>{
+    fill(st.o.b,st.s0);
+    const w=walkMin(pos,st.o.b);res.push({...st,w,wait:st.s0-(t+w)});t=st.s0+st.dur;pos=ctrOf(st.o.b);
+  });
+  fill(null,CLOSE);
+  steps=res;
+  const all=[...need.entries()];
+  return{start,steps,need,
+    got:all.filter(([k,n])=>done.has(k)&&n.w>=1).length,total:all.filter(([,n])=>n.w>=1).length,
+    missed:all.filter(([k,n])=>!done.has(k)&&n.w>=1).map(([,n])=>n),
+    unkGot:all.filter(([k,n])=>done.has(k)&&n.w<1).length,unkAll:all.filter(([,n])=>n.w<1).length};
+}
+function routeHtml(R,d,tk,nm){
+  const st=hm(R.start);
+  let h=`<div class="route"><h3>추천 경로<span class="ctl">시작 <input type="time" id="rtStart" value="${st}" step="300">${routeStart!=null?'<button type="button" id="rtAuto">자동</button>':""}<button type="button" id="rtMap" aria-pressed="${routeOnMap}">지도에 경로 보기</button></span></h3>`;
+  if(!R.steps.length)return h+`<p class="rsum">이 시간 이후로 찍을 수 있는 사람이 없습니다.</p></div>`;
+  h+=`<ol class="rt">`;
+  R.steps.forEach(s=>{const e=s.s0+s.dur,cls=tk&&nm>=s.s0&&nm<e?"now":tk&&nm>=e?"past":"";
+    const ns=s.ks.map(k=>R.need.get(k)),kn=ns.filter(n=>n.w>=1),un=ns.filter(n=>n.w<1);
+    const ppl=kn.map(n=>shotSpan(n.b,n.m)+(n.w===3?'<span class="only">이날만</span>':"")).join(" · ")+(un.length?`${kn.length?"<br>":""}<small>날짜 미공개(있으면): </small>${un.map(n=>shotSpan(n.b,n.m)).join(" · ")}`:"");
+    const mv=[s.w?`걸어서 약 ${s.w}분`:"",s.wait>=40?`빈 시간 ${s.wait>=60?Math.floor(s.wait/60)+"시간 ":""}${s.wait%60?s.wait%60+"분":""} (쉬거나 둘러보기)`:s.wait>=5?`${s.wait}분 기다림`:""].filter(Boolean).join(" · ");
+    h+=`<li class="${cls}"><span class="tm">${hm(s.s0)}–${hm(e)}</span><span class="ev">${bkHtml(s.o.b)} · ${esc(s.o.label)}</span>${mv?`<span class="mv">${mv}</span>`:""}<span class="who">${ppl}</span></li>`});
+  h+=`</ol><p class="rsum">이날 남은 출연자 ${R.total}명 중 <b>${R.got}명</b>을 찍는 순서입니다${R.unkAll?` (날짜 미공개 ${R.unkAll}명 중 ${R.unkGot}명은 있으면 같이)`:""}.`;
+  if(R.missed.length)h+=` 시간이 안 맞아 빠진 사람: ${R.missed.map(n=>`${esc(n.m.name)}(${n.b.code})`).join(", ")}.`;
+  h+=` 이동 시간은 지도 거리로 어림한 값이고, 한 곳에 최대 20분 머문다고 잡았습니다.</p></div>`;
+  return h;
+}
+function drawRoute(){
+  const old=document.getElementById("route");if(old)old.remove();
+  if(!routeOnMap||!lastRoute||!lastRoute.steps.length)return;
+  const g=el("g",{id:"route"});const pts=lastRoute.steps.map(s=>ctrOf(s.o.b));
+  el("polyline",{points:pts.map(p=>p.join(",")).join(" "),class:"rl"},g);
+  const seen={};
+  lastRoute.steps.forEach((s,i)=>{const [x,y]=pts[i],c=s.o.b.code,k=seen[c]=(seen[c]||0)+1;
+    const ox=(k-1)*11;el("circle",{cx:x+ox,cy:y-9,r:6.5,class:"rc"},g);el("text",{x:x+ox,y:y-9,class:"rn"},g,String(i+1))});
 }
 renderPlan();
 setInterval(()=>{if(todayKey()===planDay)renderPlan()},60000);
