@@ -42,7 +42,8 @@ header>div{min-width:0}
 .mapbox{position:relative;min-width:0}
 .map{background:var(--mapbg);border:1px solid var(--line);border-radius:14px;padding:6px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 svg{display:block;width:100%;height:auto}
-.zoom{position:absolute;top:10px;left:10px;z-index:3;display:flex;gap:4px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.zoom{position:absolute;top:10px;right:10px;z-index:3;display:flex;gap:2px;align-items:center;background:color-mix(in srgb,var(--surface) 45%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:10px;padding:2px}
+.zoom button{text-shadow:0 0 3px var(--surface)}
 .zoom button{font:inherit;font-size:18px;line-height:1;width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:var(--fg);cursor:pointer}
 .zoom button:hover{background:var(--line)}
 .zoom .zl{font-size:12px;color:var(--sub);min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
@@ -82,6 +83,23 @@ ul.ml li{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-templa
 li.hit .cn,li.hit .ch mark{background:var(--hl);color:var(--hl-ink);border-radius:3px;padding:0 2px}
 mark{background:none;color:inherit}
 .empty{color:var(--sub);line-height:1.7;margin:0}
+.tabs{display:flex;gap:6px;margin:0 0 8px}
+.tabs button{flex:1;font:inherit;font-size:14px;font-weight:700;padding:7px 0;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--sub);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.days{display:flex;gap:6px;margin:2px 0 8px;flex-wrap:wrap}
+.days button{font:inherit;font-size:13px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.days button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.tsrc{font-size:12px;color:var(--sub);margin:0 0 6px}
+ol.tt{list-style:none;margin:0;padding:0}
+ol.tt li{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+ol.tt .tm{font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub);white-space:nowrap}
+ol.tt .ev{font-weight:500}
+ol.tt .ev small{display:block;color:var(--sub);font-weight:400;font-size:12.5px}
+ol.tt li.all .ev{color:var(--accent);font-weight:700}
+ol.tt li.hit .ev{background:var(--hl);color:var(--hl-ink);border-radius:4px;padding:0 4px}
+ol.tt li.now{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
+ol.tt li.now .tm::after{content:" 지금";color:var(--accent);font-weight:700}
+.card .ttag{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:0 5px;margin-left:auto}
 .close{display:none;position:absolute;top:8px;right:10px;z-index:1;border:0;background:none;font-size:24px;cursor:pointer;color:var(--sub)}
 section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:8px 0 10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -114,7 +132,7 @@ footer a{color:var(--accent)}
   </header>
   <div class="search">
     <label for="q" hidden>검색</label>
-    <input id="q" type="search" placeholder="코스어·캐릭터·게임 검색 (예: 시루, 니케, 루시)" autocomplete="off">
+    <input id="q" type="search" placeholder="코스어·캐릭터·게임·행사 검색 (예: 시루, 니케, 포토타임)" autocomplete="off">
     <button id="clr" type="button" aria-label="검색어 지우기">×</button>
   </div>
   <div class="hits" id="hits" aria-live="polite"></div>
@@ -340,16 +358,128 @@ const panel=document.getElementById("panel"),pbody=document.getElementById("pbod
 const norm=s=>(s||"").toLowerCase().replace(/[\s·:\-_.()（）]/g,"");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const hitM=(m,t)=>t&&(norm(m.name).includes(t)||norm(m.ch).includes(t)||norm(m.handle).includes(t));
-let sel=null;
-function show(b){
+// 시간표: "시간|내용|설명" 한 줄씩. 날짜 키는 "12/4" 형식
+const SCHED={
+ A17:{src:"승리의 여신: 니케 공식 코스프레 시간표",days:{
+ "12/4":`09:50-10:20|코스프레 웰컴 오프닝
+10:20-10:50|코스프레 쇼
+11:00-11:20|포토존: 윤선요, 에키홀릭
+11:20-11:40|포토존: 야살, 셀포
+11:40-12:00|포토존: 릴루, 슈마
+12:40-13:00|코스프레 포토 타임
+13:30-13:50|승리의 날개호 탑승 이벤트|야살, 윤선요, 릴루
+14:50-15:30|승리의 날개호 탑승 이벤트|슈마, 에키홀릭, 셀포
+16:30-17:00|코스프레 쇼
+17:00-17:30|포토존: 릴루, 슈마
+17:30-17:50|코스프레 포토 타임
+17:50-18:00|코스프레 피날레 무대 인사`,
+ "12/5":`09:50-10:20|코스프레 웰컴 오프닝
+10:20-10:50|코스프레 쇼
+11:00-11:20|포토존: 릴루, 슈마
+11:20-11:40|포토존: 윤선요, 에키홀릭
+11:40-12:00|포토존: 야살, 셀포
+12:40-13:00|코스프레 포토 타임
+13:30-13:50|승리의 날개호 탑승 이벤트|슈마, 에키홀릭, 셀포
+14:50-15:30|승리의 날개호 탑승 이벤트|야살, 윤선요, 릴루
+16:30-17:00|코스프레 미니 퍼레이드
+17:00-17:30|포토존: 야살, 셀포
+17:30-17:50|코스프레 포토 타임
+17:50-18:00|코스프레 피날레 무대 인사`,
+ "12/6":`09:50-10:20|코스프레 웰컴 오프닝
+10:20-10:50|코스프레 쇼
+11:00-11:20|포토존: 야살, 셀포
+11:20-11:40|포토존: 릴루, 슈마
+11:40-12:00|포토존: 윤선요, 에키홀릭
+12:40-13:00|코스프레 포토 타임
+13:30-13:50|승리의 날개호 탑승 이벤트|야살, 윤선요, 릴루
+14:50-15:30|승리의 날개호 탑승 이벤트|슈마, 에키홀릭, 셀포
+16:30-17:00|코스프레 쇼
+17:00-17:30|포토존: 윤선요, 에키홀릭
+17:30-17:50|코스프레 포토 타임
+17:50-18:00|코스프레 피날레 무대 인사`}},
+ A12:{src:"브라운더스트2 스페셜 스테이지 무대 시간표",days:{
+ "12/4":`10:30|코스프레 포토타임
+11:30|오디오 쇼: 리베르타, 베일라 친해지길 바래
+13:00|도전! 뺀든벨
+15:00|리베르타의 글루톡 타임
+16:00|코스프레 포토타임
+17:00|덕후찌개 피날레 공연`,
+ "12/5":`10:30|코스프레 포토타임
+11:30|리베르타의 글루톡 타임
+12:00|코스프레 포토타임
+13:00|도전! 뺀든벨
+15:00|개발진과의 만남
+16:00|코스프레 포토타임
+17:00|덕후찌개 피날레 공연`,
+ "12/6":`10:30|코스프레 포토타임
+11:30|베일라의 글루톡 타임
+12:00|코스프레 포토타임
+13:00|도전! 뺀든벨
+15:00|리베르타의 글루톡 타임
+16:00|코스프레 포토타임
+17:00|덕후찌개 피날레 공연`}},
+ D20:{src:"미스틱뮤즈 체키(Cheki) 타임테이블",days:{
+ "12/4":`11:00-12:00|미오 · 온양갱 · kkom
+12:00-12:30|미스틱뮤즈 전원 포토타임 ①
+12:30-13:30|심유이 · 정제니 · 정다별이
+13:30-14:30|자몽 · 온양갱 · kkom
+14:30-15:00|미스틱뮤즈 전원 포토타임 ②
+15:00-16:00|미오 · 심유이 · 정다별이
+16:00-17:00|온양갱 · 자몽 · 정제니
+17:00-17:30|kkom · 심유이 · 정다별이
+17:30-18:00|미스틱뮤즈 전원 포토타임 ③`,
+ "12/5":`11:00-12:00|미오 · 정제니 · 정다별이
+12:00-12:30|미스틱뮤즈 전원 포토타임 ①
+12:30-13:30|심유이 · 자몽 · kkom
+13:30-14:30|미오 · 정제니 · 정다별이
+14:30-15:00|미스틱뮤즈 전원 포토타임 ②
+15:00-16:00|온양갱 · 자몽 · kkom
+16:00-17:00|미오 · 정제니 · 정다별이
+17:00-17:30|심유이 · 자몽 · 온양갱
+17:30-18:00|미스틱뮤즈 전원 포토타임 ③`,
+ "12/6":`11:00-12:00|심유이 · 자몽 · kkom
+12:00-12:30|미스틱뮤즈 전원 포토타임 ①
+12:30-13:30|미오 · 정제니 · 정다별이
+13:30-14:30|심유이 · 자몽 · 온양갱
+14:30-15:00|미스틱뮤즈 전원 포토타임 ②
+15:00-16:00|미오 · 정제니 · kkom
+16:00-17:00|심유이 · 자몽 · 온양갱
+17:00-17:30|미오 · 정제니 · 정다별이
+17:30-18:00|미스틱뮤즈 전원 포토타임 ③`}},
+};
+const DAYNAME={"12/4":"12/4 금","12/5":"12/5 토","12/6":"12/6 일"};
+Object.values(SCHED).forEach(sc=>{for(const d in sc.days)sc.days[d]=sc.days[d].trim().split("\n").map(l=>{const[tm,ev,sub]=l.split("|");return{tm,ev,sub:sub||""}})});
+const schedText=b=>{const sc=SCHED[b.code];return sc?Object.values(sc.days).flat().map(r=>r.ev+" "+r.sub).join(" "):""};
+const rowHit=(r,t)=>t&&(norm(r.ev).includes(t)||norm(r.sub).includes(t));
+function todayKey(){const n=new Date();if(n.getFullYear()!==2026||n.getMonth()!==11)return null;const k="12/"+n.getDate();return DAYNAME[k]?k:null}
+const toMin=s=>{const[h,m]=s.split(":").map(Number);return h*60+m};
+function isNow(day,tm){if(todayKey()!==day)return false;const n=new Date(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=s0&&c<e0}
+
+let sel=null,cur={tab:"list",day:null};
+function show(b,tab,day){
   if(sel)gs[sel].classList.remove("sel");sel=b.code;gs[b.code].classList.add("sel");
-  const t=norm(q.value);let html=`<div class="phead"><h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${b.models.length}명</div></div><div class="plist">`;
-  let grp=null;html+=`<ul class="ml">`;
-  b.models.forEach(m=>{
-    if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
-    html+=`<li class="${hitM(m,t)?"hit":""}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
-  });
-  pbody.innerHTML=html+"</ul></div>";panel.classList.add("open");
+  const sc=SCHED[b.code];tab=sc?(tab||"list"):"list";
+  const days=sc?Object.keys(sc.days):[];day=day||(days.includes(todayKey())?todayKey():days[0]);cur={tab,day};
+  const t=norm(q.value);
+  let html=`<div class="phead"><h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${b.models.length}명</div>`;
+  if(sc)html+=`<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="list" aria-selected="${tab==="list"}">모델 명단</button><button type="button" role="tab" data-tab="time" aria-selected="${tab==="time"}">시간표</button></div>`;
+  html+=`</div><div class="plist">`;
+  if(tab==="time"){
+    html+=`<div class="days">${days.map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===day}">${DAYNAME[d]}</button>`).join("")}</div><p class="tsrc">${esc(sc.src)}</p><ol class="tt">`;
+    sc.days[day].forEach(r=>{const all=/전원|웰컴|피날레|쇼|퍼레이드/.test(r.ev);
+      html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":""].join(" ")}"><span class="tm">${esc(r.tm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
+    html+=`</ol>`;
+  }else{
+    let grp=null;html+=`<ul class="ml">`;
+    b.models.forEach(m=>{
+      if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
+      html+=`<li class="${hitM(m,t)?"hit":""}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
+    });
+    html+=`</ul>`;
+  }
+  pbody.innerHTML=html+"</div>";panel.classList.add("open");
+  pbody.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>show(b,x.dataset.tab,cur.day));
+  pbody.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>show(b,"time",x.dataset.day));
 }
 function search(){
   const t=norm(q.value),hits=document.getElementById("hits");hits.innerHTML="";
@@ -358,14 +488,15 @@ function search(){
   const found=[];
   BOOTHS.forEach(b=>{const ms=b.models.filter(m=>hitM(m,t)||norm(m.grp).includes(t));
     const bh=norm(b.title).includes(t)||norm(b.note).includes(t)||norm(b.code)===t;
-    if(ms.length||bh){gs[b.code].classList.add("match");found.push([b,ms])}});
+    const sh=norm(schedText(b)).includes(t);
+    if(ms.length||bh||sh){gs[b.code].classList.add("match");found.push([b,ms,sh&&!ms.length])}});
   svg.classList.add("dim");
   if(!found.length){hits.textContent="검색 결과가 없습니다. 코스어 이름, 캐릭터, 게임 이름으로 찾아보세요.";return}
-  found.forEach(([b,ms])=>{const c=document.createElement("button");c.type="button";c.className="chip";
+  found.forEach(([b,ms,onlyT])=>{const c=document.createElement("button");c.type="button";c.className="chip";
     const names=ms.slice(0,4).map(m=>esc(m.name)+(m.ch?`(${esc(m.ch)})`:"")).join(", ")+(ms.length>4?` 외 ${ms.length-4}명`:"");
-    c.innerHTML=`<b>${b.code}</b> ${esc(b.title)}${ms.length?" — "+names:""}`;
-    c.onclick=()=>{show(b);focusBooth(b)};hits.appendChild(c)});
-  if(found.length===1&&window.innerWidth>860)show(found[0][0]);
+    c.innerHTML=`<b>${b.code}</b> ${esc(b.title)}${ms.length?" — "+names:onlyT?" — 시간표":""}`;
+    c.onclick=()=>{show(b,onlyT?"time":"list");focusBooth(b)};hits.appendChild(c)});
+  if(found.length===1&&window.innerWidth>860)show(found[0][0],found[0][2]?"time":"list");
   focusBooth(found[0][0]);
 }
 q.addEventListener("input",search);
@@ -376,7 +507,7 @@ document.getElementById("closeP").onclick=()=>panel.classList.remove("open");
 const cards=document.getElementById("cards");
 [...BOOTHS].sort((a,b)=>a.code.localeCompare(b.code)).forEach(b=>{
   const d=document.createElement("div");d.className="card";
-  d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}</h3><div class="names">${b.models.map(m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"")).join(" · ")}</div></button>`;
+  d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}${SCHED[b.code]?'<span class="ttag">시간표</span>':""}</h3><div class="names">${b.models.map(m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"")).join(" · ")}</div></button>`;
   d.querySelector("button").onclick=()=>{document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b);focusBooth(b)};
   cards.appendChild(d)});
 </script>
