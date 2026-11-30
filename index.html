@@ -132,6 +132,19 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .card h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
 .card h3 .code{font-family:var(--display);font-weight:400;color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
 .card .names{font-size:13px;color:var(--sub);margin-top:6px}
+.card .row{font-size:13px;margin-top:6px;color:var(--sub)}
+.card .lab{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:5px;line-height:18px;border:1px solid var(--line)}
+.card .lab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card .nm.on{color:var(--accent);font-weight:700}
+.card .nm.off{text-decoration:line-through;opacity:.55}
+.card .only{font-style:normal;font-size:10.5px;font-weight:700;background:var(--hl);color:var(--hl-ink);border-radius:4px;padding:0 4px;margin-left:2px}
+.card .dcount{margin-left:auto;font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.card .dcount.none{color:var(--sub);font-weight:500}
+.card.dim{opacity:.55}
+.card .ttag~.dcount{margin-left:6px}
+.allhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 10px}
+.allhead h2{margin:0!important}
+.allhead .days{margin:0}
 .card button{all:unset;cursor:pointer;display:block}
 .card:hover{border-color:var(--accent)}
 footer{color:var(--sub);font-size:12px}
@@ -176,7 +189,8 @@ footer a{color:var(--accent)}
     </aside>
   </div>
   <section class="all">
-    <h2>부스별 전체 명단</h2>
+    <div class="allhead"><h2>부스별 전체 명단</h2><div class="days" id="cardDays"></div></div>
+    <p class="dsum" id="cardSum"></p>
     <div class="cards" id="cards"></div>
   </section>
   <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.11.29 업데이트 기준). 배치도는 블로그에 실린 배치도 이미지의 좌표를 그대로 옮겼습니다. 명단은 행사 전에 바뀔 수 있습니다.
@@ -573,7 +587,7 @@ function show(b,tab,day){
   pbody.innerHTML=html+"</div>";panel.classList.add("open");
   pbody.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>show(b,x.dataset.tab,cur.day));
   pbody.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>show(b,"time",x.dataset.day));
-  pbody.querySelectorAll("[data-lday]").forEach(x=>x.onclick=()=>{listDay=x.dataset.lday==="all"?null:x.dataset.lday;show(b,"list")});
+  pbody.querySelectorAll("[data-lday]").forEach(x=>x.onclick=()=>setListDay(x.dataset.lday==="all"?null:x.dataset.lday));
 }
 function search(){
   const t=norm(q.value),hits=document.getElementById("hits");hits.innerHTML="";
@@ -611,13 +625,45 @@ document.getElementById("closeP").onclick=()=>{panel.classList.remove("open");un
 // 지도 빈 곳을 누르면 선택 해제
 svg.addEventListener("click",e=>{if(!e.target.closest(".booth"))unmark()});
 
-// 전체 명단 카드
-const cards=document.getElementById("cards");
-[...BOOTHS].sort((a,b)=>a.code.localeCompare(b.code)).forEach(b=>{
-  const d=document.createElement("div");d.className="card";
-  d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}${SCHED[b.code]?'<span class="ttag">시간표</span>':""}</h3><div class="names">${b.models.map(m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"")).join(" · ")}</div></button>`;
-  d.querySelector("button").onclick=()=>{document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b);focusBooth(b)};
-  cards.appendChild(d)});
+// 전체 명단 카드 - 날짜를 고르면 부스마다 출연/안 나옴/미공개로 나눠 보여줌
+const cards=document.getElementById("cards"),cardDays=document.getElementById("cardDays"),cardSum=document.getElementById("cardSum");
+const nmHtml=m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"");
+function renderCards(){
+  const ld=listDay;
+  cardDays.innerHTML=[["all","전체"],...ALLD.map(d=>[d,DAYNAME[d]])].map(([v,l])=>`<button type="button" data-cday="${v}" aria-pressed="${(ld||"all")===v}">${l}</button>`).join("");
+  cardDays.querySelectorAll("[data-cday]").forEach(x=>x.onclick=()=>setListDay(x.dataset.cday==="all"?null:x.dataset.cday));
+  let list=[...BOOTHS].sort((a,b)=>a.code.localeCompare(b.code)).map(b=>{
+    const g={on:[],off:[],unk:[]};
+    b.models.forEach(m=>{const x=modelDays(b,m);
+      if(!ld||!x||!x.known.includes(ld))g.unk.push([m,x]);
+      else (x.days.includes(ld)?g.on:g.off).push([m,x]);});
+    return{b,g};});
+  let total=0,unkB=0;
+  if(ld){list.forEach(({g})=>{total+=g.on.length});unkB=list.filter(({g})=>!g.on.length&&!g.off.length).length;
+    // 그날 나오는 사람이 있는 부스 먼저, 다음 미공개, 다 안 나오는 부스는 맨 뒤
+    const rank=({g})=>g.on.length?0:g.unk.length?1:2;list.sort((a,b)=>rank(a)-rank(b));
+    cardSum.textContent=`${DAYNAME[ld]} 출연 확인 ${total}명 · 날짜 정보가 없는 부스 ${unkB}곳은 '날짜 미공개'로 따로 표시`;}
+  else cardSum.textContent="날짜를 누르면 그날 나오는 사람을 부스별로 나눠 보여줍니다.";
+  cards.innerHTML="";
+  list.forEach(({b,g})=>{
+    const d=document.createElement("div");d.className="card"+(ld&&!g.on.length&&!g.unk.length?" dim":"");
+    let body,cnt="";
+    if(!ld)body=`<div class="names">${b.models.map(nmHtml).join(" · ")}</div>`;
+    else{
+      const only=x=>x&&x.known.length===3&&x.days.length===1?'<em class="only">이날만</em>':"";
+      body="";
+      if(g.on.length)body+=`<div class="row"><span class="lab on">출연 ${g.on.length}</span>${g.on.map(([m,x])=>`<span class="nm on">${nmHtml(m)}</span>${only(x)}`).join(" · ")}</div>`;
+      if(g.off.length)body+=`<div class="row"><span class="lab">안 나옴</span>${g.off.map(([m])=>`<span class="nm off">${esc(m.name)}</span>`).join(" · ")}</div>`;
+      if(g.unk.length)body+=`<div class="row"><span class="lab">날짜 미공개</span>${g.unk.map(([m])=>nmHtml(m)).join(" · ")}</div>`;
+      cnt=g.on.length?`<span class="dcount">${DAYNAME[ld].slice(-1)} ${g.on.length}명</span>`:`<span class="dcount none">${g.off.length&&!g.unk.length?"이날 없음":"미공개"}</span>`;
+    }
+    d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}${SCHED[b.code]?'<span class="ttag">시간표</span>':""}${cnt}</h3>${body}</button>`;
+    d.querySelector("button").onclick=()=>{document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b);focusBooth(b)};
+    cards.appendChild(d)});
+}
+// 명단 패널과 전체 명단의 날짜 선택을 하나로 맞춤
+function setListDay(v){listDay=v;renderCards();if(sel&&cur.tab==="list"&&panel.classList.contains("open"))show(BOOTHS.find(x=>x.code===sel),"list")}
+renderCards();
 </script>
 </body>
 </html>
