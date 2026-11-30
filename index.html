@@ -870,8 +870,10 @@ const ctrOf=b=>[b.x+b.w/2,b.y+b.h/2];
 const walkMin=(p,b)=>{if(!p)return 0;const c=ctrOf(b),dd=Math.hypot(c[0]-p[0],c[1]-p[1]);return dd<8?0:Math.round(1+dd/110)};
 function routeStartMin(d){
   if(routeStart!=null)return routeStart;
-  if(todayKey()===d){const n=NOW(),m=n.getHours()*60+n.getMinutes();if(m>OPEN)return Math.ceil(m/5)*5}
-  return OPEN;
+  // 기본은 지금 시각(날짜와 상관없이 시:분만), 개장 전이면 09:30
+  const n=NOW(),m=n.getHours()*60+n.getMinutes();
+  if(m>=CLOSE&&todayKey()!==d)return OPEN;   // 행사 당일이 아닌데 폐장 뒤면 하루 처음부터
+  return m>OPEN?Math.ceil(m/5)*5:OPEN;
 }
 function buildRoute(slots,free,d){
   const key=(b,m)=>b.code+"|"+m.name,need=new Map();
