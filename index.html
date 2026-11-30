@@ -57,7 +57,13 @@ svg.dim .booth.match rect{opacity:1}
 .stage{fill:var(--accent)}
 .stage-t{fill:#fff;font-family:var(--display)}
 .hall{fill:var(--sub);font-size:11px}
-aside{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:max(12px,env(safe-area-inset-top,0px));max-height:calc(100vh - 24px);overflow:auto}
+/* 패널은 지도 높이에 맞춰 고정, 명단(.plist)만 안에서 스크롤 */
+.grid{align-items:stretch}
+aside{background:var(--surface);border:1px solid var(--line);border-radius:14px;position:relative;min-height:320px}
+.pin{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px}
+#pbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.phead{flex:none;padding-right:28px}
+.plist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-right:-10px;padding-right:10px}
 aside h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0;line-height:1.2}
 .bmeta{color:var(--sub);font-size:13px;margin:2px 0 10px}
 .grp{font-size:12px;font-weight:700;letter-spacing:.3px;color:var(--accent);margin:12px 0 2px}
@@ -69,7 +75,7 @@ ul.ml li{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-templa
 li.hit .cn,li.hit .ch mark{background:var(--hl);color:var(--hl-ink);border-radius:3px;padding:0 2px}
 mark{background:none;color:inherit}
 .empty{color:var(--sub);line-height:1.7;margin:0}
-.close{display:none;float:right;border:0;background:none;font-size:24px;cursor:pointer;color:var(--sub)}
+.close{display:none;position:absolute;top:8px;right:10px;z-index:1;border:0;background:none;font-size:24px;cursor:pointer;color:var(--sub)}
 section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:8px 0 10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
@@ -82,9 +88,9 @@ footer{color:var(--sub);font-size:12px}
 footer a{color:var(--accent)}
 @media (max-width:860px){
   .grid{grid-template-columns:1fr}
-  aside{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:62vh;border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.22);
-    transform:translateY(110%);transition:transform .25s;z-index:20;
-    padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  aside{position:fixed;left:0;right:0;bottom:0;top:auto;height:62vh;min-height:0;border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.22);
+    transform:translateY(110%);transition:transform .25s;z-index:20}
+  .pin{padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   aside.open{transform:none}
   .close{display:block}
 }
@@ -108,8 +114,10 @@ footer a{color:var(--accent)}
   <div class="grid">
     <div class="map"><svg id="svg" viewBox="0 0 961 522" role="img" aria-label="AGF 2026 부스 배치도"></svg></div>
     <aside id="panel" aria-label="부스 명단">
+      <div class="pin">
       <button class="close" id="closeP" type="button" aria-label="닫기">×</button>
       <div id="pbody"><p class="empty">분홍 숫자가 붙은 부스를 누르면 그 부스에 나오는 코스어와 캐릭터가 여기에 나옵니다.<br>폰에서는 아래에서 올라옵니다.</p></div>
+      </div>
     </aside>
   </div>
   <section class="all">
@@ -304,13 +312,13 @@ const hitM=(m,t)=>t&&(norm(m.name).includes(t)||norm(m.ch).includes(t)||norm(m.h
 let sel=null;
 function show(b){
   if(sel)gs[sel].classList.remove("sel");sel=b.code;gs[b.code].classList.add("sel");
-  const t=norm(q.value);let html=`<h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${b.models.length}명</div>`;
+  const t=norm(q.value);let html=`<div class="phead"><h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${b.models.length}명</div></div><div class="plist">`;
   let grp=null;html+=`<ul class="ml">`;
   b.models.forEach(m=>{
     if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
     html+=`<li class="${hitM(m,t)?"hit":""}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
   });
-  pbody.innerHTML=html+"</ul>";pbody.scrollTop=0;panel.scrollTop=0;panel.classList.add("open");
+  pbody.innerHTML=html+"</ul></div>";panel.classList.add("open");
 }
 function search(){
   const t=norm(q.value),hits=document.getElementById("hits");hits.innerHTML="";
