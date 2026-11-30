@@ -446,6 +446,48 @@ const SCHED={
 16:00-17:00|심유이 · 자몽 · 온양갱
 17:00-17:30|미오 · 정제니 · 정다별이
 17:30-18:00|미스틱뮤즈 전원 포토타임 ③`}},
+ A35:{src:"아우터플레인 코스어 타임테이블 (토~일)",note:"금요일(12/4) 시간표는 공개되지 않았습니다.",days:{
+ "12/5":`09:30-10:00|포토존: 죠미|휴식: 강인경 / RORO
+10:00-10:30|포토존: RORO|휴식: 죠미 / 강인경
+10:30-11:00|포토존: 강인경|휴식: RORO / 죠미
+11:00-11:30|포토존: 강인경 / 죠미 / RORO
+11:30-12:00|포토존: 죠미|휴식: 강인경 / RORO
+12:00-12:30|점심시간
+12:30-13:00|포토존: 강인경|휴식: RORO / 죠미
+13:00-13:30|포토존: 죠미|휴식: 강인경 / RORO
+13:30-14:00|포토존: RORO|휴식: 죠미 / 강인경
+14:00-14:30|포토존: 강인경|휴식: RORO / 죠미
+14:30-15:30|체키타임: 강인경 / 죠미 / RORO
+15:30-16:00|포토존: RORO|휴식: RORO / 죠미 (원본 표기 그대로)
+16:00-16:30|포토존: 죠미|휴식: 강인경 / RORO
+16:30-17:00|포토존: 강인경 / 죠미 / RORO
+17:00-17:30|포토존: RORO|휴식: 죠미 / 강인경
+17:30-18:00|포토존: 강인경|휴식: RORO / 죠미`,
+ "12/6":`09:30-10:00|포토존: 죠미|휴식: 강인경 / RORO
+10:00-10:30|포토존: RORO|휴식: 죠미 / 강인경
+10:30-11:00|포토존: 강인경|휴식: RORO / 죠미
+11:00-11:30|포토존: 강인경 / 죠미 / RORO
+11:30-12:00|포토존: 죠미|휴식: 강인경 / RORO
+12:00-12:30|점심시간
+12:30-13:00|포토존: 강인경|휴식: RORO / 죠미
+13:00-13:30|포토존: 죠미|휴식: 강인경 / RORO
+13:30-14:00|포토존: RORO|휴식: 죠미 / 강인경
+14:00-14:30|포토존: 강인경|휴식: RORO / 죠미
+14:30-15:30|체키타임: 강인경 / 죠미 / RORO
+15:30-16:00|포토존: RORO|휴식: RORO / 죠미 (원본 표기 그대로)
+16:00-16:30|포토존: 죠미|휴식: 강인경 / RORO
+16:30-17:00|포토존: 강인경 / 죠미 / RORO
+17:00-17:30|포토존: RORO|휴식: 죠미 / 강인경
+17:30-18:00|포토존: 강인경|휴식: RORO / 죠미`}},
+ B03:{src:"니벨아레나 이벤트 시간표 (금~토)",note:"각 회차는 선착순입니다. 이벤트 존 촬영은 당일 구매 영수증이 있어야 참여할 수 있습니다.",days:{
+ "12/4":`11:00-12:00|메인 무대 1회차|니케 코스어: 쿠라맛챠(신데렐라), 한혜리(아니스)
+13:00-14:00|이벤트 존 1회차|당일 구매 영수증 지참 후 참여, 선착순
+15:00-16:00|메인 무대 2회차|니케 코스어: 쿠라맛챠(신데렐라), 한혜리(아니스)
+16:00-17:00|이벤트 존 2회차|당일 구매 영수증 지참 후 참여, 선착순`,
+ "12/5":`11:00-12:00|메인 무대 1회차|블루 아카이브 코스어: 나코(유우카), 요나(리오)
+13:00-14:00|이벤트 존 1회차|당일 구매 영수증 지참 후 참여, 선착순
+15:00-16:00|메인 무대 2회차|블루 아카이브 코스어: 나코(유우카), 요나(리오)
+16:00-17:00|이벤트 존 2회차|당일 구매 영수증 지참 후 참여, 선착순`}},
 };
 const DAYNAME={"12/4":"12/4 금","12/5":"12/5 토","12/6":"12/6 일"};
 Object.values(SCHED).forEach(sc=>{for(const d in sc.days)sc.days[d]=sc.days[d].trim().split("\n").map(l=>{const[tm,ev,sub]=l.split("|");return{tm,ev,sub:sub||""}})});
@@ -465,8 +507,8 @@ function show(b,tab,day){
   if(sc)html+=`<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="list" aria-selected="${tab==="list"}">모델 명단</button><button type="button" role="tab" data-tab="time" aria-selected="${tab==="time"}">시간표</button></div>`;
   html+=`</div><div class="plist">`;
   if(tab==="time"){
-    html+=`<div class="days">${days.map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===day}">${DAYNAME[d]}</button>`).join("")}</div><p class="tsrc">${esc(sc.src)}</p><ol class="tt">`;
-    sc.days[day].forEach(r=>{const all=/전원|웰컴|피날레|쇼|퍼레이드/.test(r.ev);
+    html+=`<div class="days">${days.map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===day}">${DAYNAME[d]}</button>`).join("")}</div><p class="tsrc">${esc(sc.src)}${sc.note?"<br>"+esc(sc.note):""}</p><ol class="tt">`;
+    sc.days[day].forEach(r=>{const all=/전원|웰컴|피날레|쇼|퍼레이드|점심|체키타임|메인 무대/.test(r.ev);
       html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":""].join(" ")}"><span class="tm">${esc(r.tm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
     html+=`</ol>`;
   }else{
