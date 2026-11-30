@@ -41,7 +41,7 @@ header>div{min-width:0}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
 .map{background:var(--mapbg);border:1px solid var(--line);border-radius:14px;padding:6px;overflow-x:auto}
 svg{display:block;width:100%;min-width:620px;height:auto}
-.ghost rect{fill:var(--ghost)}
+.ghost rect{opacity:.35}
 .ghost text{fill:var(--sub);font-size:7px}
 .booth{cursor:pointer}
 .booth rect{stroke:var(--mapbg);stroke-width:1.5;transition:opacity .15s}
@@ -112,7 +112,7 @@ footer a{color:var(--accent)}
   </div>
   <div class="hits" id="hits" aria-live="polite"></div>
   <div class="grid">
-    <div class="map"><svg id="svg" viewBox="0 0 961 522" role="img" aria-label="AGF 2026 부스 배치도"></svg></div>
+    <div class="map"><svg id="svg" viewBox="0 0 961 545" role="img" aria-label="AGF 2026 부스 배치도"></svg></div>
     <aside id="panel" aria-label="부스 명단">
       <div class="pin">
       <button class="close" id="closeP" type="button" aria-label="닫기">×</button>
@@ -124,14 +124,14 @@ footer a{color:var(--accent)}
     <h2>부스별 전체 명단</h2>
     <div class="cards" id="cards"></div>
   </section>
-  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.11.29 업데이트 기준). 배치도 위치는 대략적인 위치입니다. 명단은 행사 전에 바뀔 수 있습니다.
+  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.11.29 업데이트 기준). 배치도는 블로그에 실린 배치도 이미지의 좌표를 그대로 옮겼습니다. 명단은 행사 전에 바뀔 수 있습니다.
     <a href="https://m.blog.naver.com/kbk518/224497380704" target="_blank" rel="noopener">원문 보기</a></footer>
 </div>
 
 <script>
 // 모델 한 줄: "코스어|캐릭터|SNS" (SNS: i:인스타 아이디, x:X 아이디). "#제목" 줄은 소그룹 제목.
 const BOOTHS = [
- {code:"A02",title:"실버 팰리스",x:445,y:420,w:118,h:58,c:"#5b5670",note:"캐릭터명 미정",m:`
+ {code:"A02",title:"실버 팰리스",x:446,y:419,w:117,h:59,c:"#5b5670",note:"캐릭터명 미정",m:`
 니쿨리(러시아)||x:nikulli
 상현|휴긴|i:xx_firstquarter
 비첸||
@@ -142,7 +142,7 @@ const BOOTHS = [
 실버키(중국)||x:silverkey_0814
 타코마유이(중국)||x:Takomayuyi
 항아||i:hangah_`},
- {code:"A04",title:"요스타",x:624,y:420,w:118,h:60,c:"#2fa7ae",m:`
+ {code:"A04",title:"요스타",x:624,y:419,w:116,h:61,c:"#2fa7ae",m:`
 #명일방주
 시루|수트르|i:siru_0207
 챠코|켈시 에스페란타|i:chacco.o
@@ -155,14 +155,14 @@ const BOOTHS = [
 타카네(일본)|베아트리스|x:_taka_nene21
 마요네즈|나즈나|i:_mayomayoneze
 노에|카에데|i:noe0606_`},
- {code:"A05",title:"소녀전선: 블루코버넌트",x:40,y:368,w:72,h:38,c:"#25365e",m:`
+ {code:"A05",title:"소녀전선: 블루코버넌트",x:47,y:393,w:53,h:12,c:"#25365e",m:`
 리세|12/4~5 모신나강 · 12/6 토로로|i:ri_appleseed
 모모땅|12/4~5 나강 · 12/6 치타|i:momo__0w0
 미에로|12/4~5 토로로|i:miero_cos
 바나|12/6 모신나강|i:vana_0122
 요무|12/6 나강|i:uyomyomu
 차냥|12/4~5 치타|x:Mi0_LOL`},
- {code:"A10",title:"트릭컬 리바이브",x:756,y:300,w:60,h:30,c:"#c08a10",note:"에피드게임즈",m:`
+ {code:"A10",title:"트릭컬 리바이브",x:755,y:296,w:36,h:35,c:"#c08a10",note:"에피드게임즈",m:`
 린땅|리뉴아|i:ly______cos
 샘솔|에르핀-왕도|i:xaemxol
 노솜(소무)|버터|i:love_soms2
@@ -171,7 +171,7 @@ const BOOTHS = [
 봉|에르핀 남성 Ver.|i:bong_cosplay05
 용빵|에르핀 남성 Ver.|i:dragonbread_
 하빈|에르핀 남성 Ver.|x:Hae_binl`},
- {code:"A11",title:"스마일게이트",x:24,y:192,w:40,h:152,c:"#e0632f",note:"미래시 · 카오스 제로 나이트메어",m:`
+ {code:"A11",title:"스마일게이트",x:22,y:194,w:41,h:139,c:"#e0632f",note:"미래시 · 카오스 제로 나이트메어",m:`
 #미래시
 Nene(일본)|엔데|x:__zzz___oo0
 Sithle(일본)|이츠카|x:Sithle011
@@ -181,14 +181,14 @@ Sithle(일본)|이츠카|x:Sithle011
 Natsume(중국)|엠블라|x:natsume0v0
 댱이|이브|i:dyang.yi
 Yuri(중국)|이브|x:lilium725`},
- {code:"A12",title:"브라운더스트2",x:86,y:205,w:108,h:62,c:"#d0283a",m:`
+ {code:"A12",title:"브라운더스트2",x:86,y:205,w:109,h:64,c:"#d0283a",m:`
 송주아|오버라이드 산타 루벤시아|i:ww0205ww
 김연지|도미넌트 산타 발제|i:carmineee__
 초열|미라클 산타 마모니르|i:choyeolc
 라강|미라클 프레젠트 팔레트|i:ra_kang_cosplay
 민한나|매지컬 윈터 올리비에|i:minhanna0914
 소리|퓨어 산타 신성 유스티아|i:sori_cosplay`},
- {code:"A13",title:"스콘",x:286,y:218,w:40,h:56,c:"#e83d6b",note:"버추얼 유튜버 엔터테인먼트",m:`
+ {code:"A13",title:"스콘",x:284,y:219,w:44,h:55,c:"#e83d6b",note:"버추얼 유튜버 엔터테인먼트",m:`
 #미츄(MEECHU)
 몰리|이오몽|i:molly._.zzing
 청아희|마젯|i:chung.ahhee
@@ -203,7 +203,7 @@ Yuri(중국)|이브|x:lilium725`},
 #스콘 소속 기타
 RUMI|HEXIA - 루시|i:rumi_ins
 보미|아홀로 루파|i:mero._.bomi`},
- {code:"A16",title:"아주르 프로밀리아",x:485,y:157,w:118,h:58,c:"#3e5a9c",m:`
+ {code:"A16",title:"아주르 프로밀리아",x:485,y:157,w:118,h:59,c:"#3e5a9c",m:`
 빛베리|도산소옥|i:berry_3.14_official
 뽀야|한요요|i:ppoya.___
 블리|캐시벨|i:topazbli
@@ -212,18 +212,18 @@ RUMI|HEXIA - 루시|i:rumi_ins
 뮤|루루카|i:_mewcos
 온기|샬레|i:__ongi
 미음|애니스|i:030mieum030`},
- {code:"A17",title:"승리의 여신: 니케",x:628,y:142,w:72,h:48,c:"#e8892f",m:`
+ {code:"A17",title:"승리의 여신: 니케",x:628,y:142,w:74,h:51,c:"#e8892f",m:`
 야살|마리안:퀸|i:yasal_170
 릴루|홍련:신살|i:leeloonya
 윤선요|라푼젤:생츄어리|i:sunyoyun
 에키홀릭|라피:레드 후드|i:eki_holic
 셀포|아니스:스타|i:selpo_s2
 슈마|네온:비전 아이|i:supermk33`},
- {code:"A32",title:"밸로프",x:222,y:28,w:44,h:40,c:"#c2185b",note:"라스트오리진",m:`
+ {code:"A32",title:"밸로프",x:234,y:35,w:17,h:36,c:"#c2185b",note:"라스트오리진",m:`
 #라스트오리진
 갸니|레오나 (12/4~5)|i:gyani_cos
 달샤샤|미호 (12/4~5)|i:dal_shasha`},
- {code:"A35",title:"아우터플레인",x:553,y:30,w:22,h:40,c:"#a3172f",m:`
+ {code:"A35",title:"아우터플레인",x:553,y:29,w:23,h:47,c:"#a3172f",m:`
 죠미|돌리|i:jomi_cos_
 강인경|성야의 축복 다이안|i:inkyung97
 RORO(일본 활동)|루나|x:R0R0133769`},
@@ -234,11 +234,11 @@ RORO(일본 활동)|루나|x:R0R0133769`},
 #12/5(토) 블루 아카이브
 나코|유우카|i:sev5nako
 요나|리오|i:yonacos_`},
- {code:"C10",title:"VLooM",x:146,y:150,w:16,h:14,c:"#2aa7d8",note:"크리에이터 굿즈 · 버추얼",m:`
+ {code:"C10",title:"VLooM",x:61,y:161,w:12,h:10,c:"#2aa7d8",note:"크리에이터 굿즈 · 버추얼",m:`
 적묘||x:luvmyo_cos`},
- {code:"D06",title:"AMD · 샌디스크",x:484,y:316,w:60,h:22,c:"#2f9e57",m:`
+ {code:"D06",title:"AMD · 샌디스크",x:493,y:308,w:53,h:19,c:"#2f9e57",m:`
 시나||i:shiina_cosplay`},
- {code:"D17",title:"그린기린",x:232,y:120,w:26,h:26,c:"#2f9e57",note:"웹툰 스튜디오",m:`
+ {code:"D17",title:"그린기린",x:235,y:123,w:20,h:24,c:"#2f9e57",note:"웹툰 스튜디오",m:`
 #아카데미에서 살아남기
 로오|에드|i:rooh_cos
 엔쥬|예니카|x:enjyu_ming9
@@ -254,7 +254,7 @@ RORO(일본 활동)|루나|x:R0R0133769`},
 #프롤로그에서 30년이 흘렀다
 신라|이반|i:sinla_cos
 히스|엔리케|i:hisscos_`},
- {code:"D20",title:"미스틱뮤즈",x:118,y:128,w:16,h:14,c:"#2f9e57",note:"코스프레 모델 에이전시",m:`
+ {code:"D20",title:"미스틱뮤즈",x:48,y:105,w:46,h:9,c:"#2f9e57",note:"코스프레 모델 에이전시",m:`
 정제니||i:jen2jen2_
 미오||i:mio_love_y
 정다별이||i:jdabyeol2
@@ -263,8 +263,8 @@ RORO(일본 활동)|루나|x:R0R0133769`},
 kkom||i:kkomdyo
 심유이||i:super_yuisann`},
 ];
-// 명단이 없는 부스(배경용)
-const OTHERS=[["A33",282,35,178,38],["B01~03",617,33,80,14],["B06",617,48,80,18],["C13",642,87,26,35],["A34",497,52,20,22],["B04",282,95,40,40],["B05",418,95,40,40],["D18",513,110,32,32],["C26",138,37,16,34],["C27",189,37,16,34],["C28",32,55,40,13],["D23",100,55,16,14],["D12",205,96,16,16],["A14",427,234,90,42],["D08",541,235,36,40],["D09",620,234,76,42],["A15",405,193,42,18],["C04",353,198,16,12],["B11",229,212,22,16],["D10",216,252,46,26],["B02",340,234,40,36],["C03",304,295,28,30],["D05",100,312,24,14],["C05",163,300,16,28],["B09",232,312,14,14],["B01",126,362,42,32],["A06",204,355,72,44],["A07",306,365,36,35],["C01",115,437,52,52],["D02",205,428,44,44],["B07",292,428,62,44],["A01",388,445,22,24],["B08",488,372,56,30],["D07",568,316,0,0],["D04",586,355,18,42],["A03",587,428,28,40],["A08",640,320,50,45],["B02",640,375,50,45],["A09",712,328,18,18],["C02",716,383,14,14],["B04",765,365,40,55],["D03",775,448,40,40]];
+// 명단이 없는 부스(배경용): [x,y,w,h,원본 색]
+const OTHERS=[[138,35,17,36,"#40add4"],[186,35,18,36,"#42add5"],[281,35,180,36,"#d65c9e"],[615,35,81,30,"#975182"],[30,53,45,18,"#44afd7"],[98,53,18,18,"#48a15a"],[493,47,27,24,"#d463a0"],[29,95,10,18,"#9d9fc2"],[52,95,37,9,"#9694be"],[104,95,36,18,"#71a4cd"],[155,95,10,18,"#6bb4a8"],[180,95,18,18,"#9492bf"],[213,95,18,18,"#4aa25d"],[281,94,46,38,"#854d96"],[416,94,46,38,"#874f98"],[642,85,54,37,"#42aed7"],[510,104,36,35,"#419f54"],[29,128,19,18,"#9794c0"],[62,128,10,18,"#6db7aa"],[86,128,19,18,"#938884"],[119,137,10,9,"#d07ba7"],[143,128,27,18,"#9291bf"],[185,127,10,19,"#a0a0c3"],[210,127,10,19,"#72b9ac"],[29,164,19,18,"#968d88"],[86,164,18,18,"#d36ba4"],[119,164,10,18,"#6cb6a9"],[143,164,27,18,"#9190be"],[185,164,11,18,"#b0c57b"],[209,163,10,19,"#9d9fc4"],[234,163,18,19,"#5bb6d6"],[266,163,19,19,"#4fb1d5"],[300,164,18,19,"#a8c16d"],[354,191,18,18,"#50b3d6"],[404,191,46,18,"#d25e9e"],[227,209,25,19,"#f3d05f"],[354,234,44,35,"#7c4795"],[427,234,90,44,"#d55c9e"],[541,234,36,44,"#3d9d51"],[619,234,78,44,"#3d9e51"],[215,250,48,28,"#f3cc4c"],[161,299,18,29,"#f3d059"],[302,291,45,36,"#44b0d8"],[98,309,27,18,"#47a15a"],[230,309,19,19,"#f3d262"],[567,308,37,19,"#48a35a"],[640,306,36,45,"#d45d9e"],[709,327,27,18,"#d35e9e"],[204,354,72,45,"#d55b9e"],[584,354,20,46,"#f3ce55"],[759,354,28,45,"#f4cd50"],[901,345,10,54,"#86b463"],[126,361,44,34,"#7d4796"],[303,363,44,36,"#d661a1"],[500,371,47,28,"#f3ce53"],[638,372,44,36,"#7d4896"],[716,381,18,18,"#51b3d5"],[77,435,13,13,"#489e5a"],[116,435,54,37,"#40aed8"],[204,426,46,45,"#3a9d4e"],[292,426,64,47,"#f4cd4e"],[586,426,28,46,"#d560a0"],[838,426,54,47,"#f4cc4c"],[385,445,36,27,"#d35e9e"],[756,442,48,30,"#3e9d51"],[61,172,12,10,"#5bb6d6"]];
 
 // 데이터 파싱
 BOOTHS.forEach(b=>{let grp="";b.models=[];b.m.trim().split("\n").forEach(l=>{l=l.trim();if(!l)return;
@@ -276,16 +276,21 @@ BOOTHS.forEach(b=>{let grp="";b.models=[];b.m.trim().split("\n").forEach(l=>{l=l
 
 const NS="http://www.w3.org/2000/svg",svg=document.getElementById("svg");
 const el=(t,a,p=svg,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
-// 무대·홀
-el("rect",{x:722,y:8,width:232,height:226,rx:6,fill:"none",stroke:"var(--accent)","stroke-width":1.5});
-el("rect",{x:740,y:62,width:196,height:156,rx:8,class:"stage"});
-el("text",{x:838,y:148,"text-anchor":"middle","font-size":34,class:"stage-t"},svg,"AGF 2026");
-el("text",{x:838,y:40,"text-anchor":"middle","font-size":11,class:"hall"},svg,"RED STAGE");
-el("rect",{x:808,y:280,width:70,height:110,rx:4,fill:"#3d7fd6"});
-el("text",{x:843,y:338,"text-anchor":"middle","font-size":9,fill:"#fff","font-weight":700},svg,"BLUE STAGE");
-[[85,"Hall 1"],[270,"Hall 2"],[455,"Hall 3"],[640,"Hall 4"],[825,"Hall 5"]].forEach(([x,t])=>el("text",{x,y:514,"text-anchor":"middle",class:"hall"},svg,t));
-OTHERS.forEach(([c,x,y,w,h])=>{if(!w)return;const g=el("g",{class:"ghost"});el("rect",{x,y,width:w,height:h,rx:2},g);
-  if(w>=24&&h>=14)el("text",{x:x+w/2,y:y+h/2+3,"text-anchor":"middle"},g,c)});
+// 무대·홀·시설 (원본 좌표)
+el("rect",{x:717,y:5,width:241,height:250,rx:2,fill:"none",stroke:"var(--accent)","stroke-width":2});
+el("rect",{x:784,y:23,width:107,height:53,rx:3,fill:"var(--accent)",opacity:.55});
+el("text",{x:837,y:53,"text-anchor":"middle","font-size":9,fill:"#fff","font-weight":700},svg,"RED STAGE");
+el("rect",{x:735,y:82,width:205,height:151,rx:4,class:"stage"});
+el("text",{x:837,y:168,"text-anchor":"middle","font-size":34,class:"stage-t"},svg,"AGF 2026");
+el("rect",{x:821,y:278,width:44,height:23,rx:2,fill:"#7fb9db"});
+el("text",{x:843,y:292,"text-anchor":"middle","font-size":6,fill:"#fff","font-weight":700},svg,"BLUE STAGE");
+el("rect",{x:809,y:302,width:70,height:68,rx:2,fill:"#3f9fc9"});
+el("text",{x:844,y:339,"text-anchor":"middle","font-size":7,fill:"#fff","font-weight":700},svg,"STANDING ZONE");
+[[1,348,25,106,"물품보관소"],[934,257,24,42,"메디컬"],[934,300,24,27,"정보"]].forEach(([x,y,w,h,t])=>{el("rect",{x,y,width:w,height:h,fill:"var(--ghost)"});});
+el("rect",{x:347,y:501,width:50,height:12,fill:"var(--ghost)"});
+el("text",{x:372,y:510,"text-anchor":"middle","font-size":6,fill:"var(--sub)"},svg,"Photo Zone");
+[[83,"Hall 1"],[275,"Hall 2"],[465,"Hall 3"],[654,"Hall 4"],[841,"Hall 5"]].forEach(([x,t])=>el("text",{x,y:530,"text-anchor":"middle",class:"hall"},svg,t));
+OTHERS.forEach(([x,y,w,h,col])=>{const g=el("g",{class:"ghost"});el("rect",{x,y,width:w,height:h,rx:1.5,fill:col},g)});
 
 const gs={};
 BOOTHS.forEach(b=>{
