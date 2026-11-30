@@ -542,16 +542,19 @@ let sel=null,cur={tab:"list",day:null};
 const ALLD=["12/4","12/5","12/6"];
 let listDay=todayKey();
 const baseName=n=>norm(n.replace(/\(.*?\)/g,""));
+// 사용자 확인: 브라운더스트2는 3일 모두 출연, 아우터플레인은 시간표(토·일)에 없는 금요일은 안 나옴
+const ALL3={A12:1},SCHED_ONLY={A35:1};
 function modelDays(b,m){
   const found=new Set();
   ((m.ch||"")+" "+(m.grp||"")).replace(/12\/(\d)(?:\s*~\s*(\d))?/g,(_,a,c)=>{for(let d=+a;d<=+(c||a);d++)found.add("12/"+d)});
   if(found.size)return{known:ALLD,days:[...found]};
+  if(ALL3[b.code])return{known:ALLD,days:ALLD};
   const sc=SCHED[b.code];if(!sc)return null;
   const rows=d=>sc.days[d].map(r=>norm(r.ev+" "+r.sub)).join("|");
   const allRows=Object.keys(sc.days).map(rows).join("|");
   if(!b.models.some(x=>baseName(x.name)&&allRows.includes(baseName(x.name))))return null;
   const nm=baseName(m.name);if(!nm)return null;
-  return{known:Object.keys(sc.days),days:Object.keys(sc.days).filter(d=>rows(d).includes(nm))};
+  return{known:SCHED_ONLY[b.code]?ALLD:Object.keys(sc.days),days:Object.keys(sc.days).filter(d=>rows(d).includes(nm))};
 }
 function show(b,tab,day){
   if(sel)gs[sel].classList.remove("sel");sel=b.code;gs[b.code].classList.add("sel");markBooth(b);
@@ -570,15 +573,15 @@ function show(b,tab,day){
     const info=b.models.map(m=>modelDays(b,m)),ld=listDay;
     html+=`<div class="days">${[["all","전체"],...ALLD.map(d=>[d,DAYNAME[d]])].map(([v,l])=>`<button type="button" data-lday="${v}" aria-pressed="${(ld||"all")===v}">${l}</button>`).join("")}</div>`;
     if(!info.some(Boolean))html+=`<p class="dsum">이 부스는 날짜별 출연 정보가 아직 없습니다.</p>`;
-    else if(ld){const on=info.filter(x=>x&&x.known.includes(ld)&&x.days.includes(ld)).length,unk=info.filter(x=>!x||!x.known.includes(ld)).length;
-      html+=`<p class="dsum">${DAYNAME[ld]} 출연 ${on}명${unk?` · 날짜 미공개 ${unk}명`:""}</p>`;}
+    else if(ld){const on=info.filter(x=>x&&x.known.includes(ld)&&x.days.includes(ld)).length,ex=info.filter(x=>x&&x.known.length===3&&x.days.length===1&&x.days[0]===ld).length,unk=info.filter(x=>!x||!x.known.includes(ld)).length;
+      html+=`<p class="dsum">${DAYNAME[ld]} 출연 ${on}명${ex?` (이날만 ${ex}명)`:""}${unk?` · 날짜 미공개 ${unk}명`:""}</p>`;}
     let grp=null;html+=`<ul class="ml">`;
     b.models.forEach((m,i)=>{
       if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
       const x=info[i];let st="",dd="";
       if(x){const only=x.known.length===3&&x.days.length===1;
         dd=ALLD.map(d=>`<b class="${!x.known.includes(d)?"u":x.days.includes(d)?"y":""}" title="${x.known.includes(d)?(x.days.includes(d)?"출연":"안 나옴"):"미공개"}">${DAYNAME[d].slice(-1)}</b>`).join("");
-        if(ld&&x.known.includes(ld)){st=x.days.includes(ld)?"on":"off";if(st==="on"&&only)dd+=`<span class="only">이날만</span>`;}
+        if(ld&&x.known.includes(ld)){st=x.days.includes(ld)?(only?"on":""):"off";if(st==="on")dd+=`<span class="only">이날만</span>`;}
       }else dd=`<i>날짜 미공개</i>`;
       html+=`<li class="${[hitM(m,t)?"hit":"",st].join(" ")}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}<span class="dd">${dd}</span>${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
     });
@@ -652,7 +655,7 @@ function renderCards(){
     else{
       const only=x=>x&&x.known.length===3&&x.days.length===1?'<em class="only">이날만</em>':"";
       body="";
-      if(g.on.length)body+=`<div class="row"><span class="lab on">출연 ${g.on.length}</span>${g.on.map(([m,x])=>`<span class="nm on">${nmHtml(m)}</span>${only(x)}`).join(" · ")}</div>`;
+      if(g.on.length)body+=`<div class="row"><span class="lab on">출연 ${g.on.length}</span>${g.on.map(([m,x])=>only(x)?`<span class="nm on">${nmHtml(m)}</span>${only(x)}`:nmHtml(m)).join(" · ")}</div>`;
       if(g.off.length)body+=`<div class="row"><span class="lab">안 나옴</span>${g.off.map(([m])=>`<span class="nm off">${esc(m.name)}</span>`).join(" · ")}</div>`;
       if(g.unk.length)body+=`<div class="row"><span class="lab">날짜 미공개</span>${g.unk.map(([m])=>nmHtml(m)).join(" · ")}</div>`;
       cnt=g.on.length?`<span class="dcount">${DAYNAME[ld].slice(-1)} ${g.on.length}명</span>`:`<span class="dcount none">${g.off.length&&!g.unk.length?"이날 없음":"미공개"}</span>`;
