@@ -39,8 +39,15 @@ header>div{min-width:0}
 .chip b{color:var(--accent)}
 .chip:focus-visible,.booth:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
-.map{background:var(--mapbg);border:1px solid var(--line);border-radius:14px;padding:6px;overflow-x:auto}
-svg{display:block;width:100%;min-width:620px;height:auto}
+.mapbox{position:relative;min-width:0}
+.map{background:var(--mapbg);border:1px solid var(--line);border-radius:14px;padding:6px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+svg{display:block;width:100%;height:auto}
+.zoom{position:absolute;top:10px;left:10px;z-index:3;display:flex;gap:4px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.zoom button{font:inherit;font-size:18px;line-height:1;width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:var(--fg);cursor:pointer}
+.zoom button:hover{background:var(--line)}
+.zoom .zl{font-size:12px;color:var(--sub);min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+.zoom .fit{font-size:12px;width:auto;padding:0 8px}
+.booth rect.hit{fill:transparent;stroke:none!important;opacity:1!important;animation:none!important}
 .ghost rect{opacity:.35}
 .ghost text{fill:var(--sub);font-size:7px}
 .booth{cursor:pointer}
@@ -112,7 +119,12 @@ footer a{color:var(--accent)}
   </div>
   <div class="hits" id="hits" aria-live="polite"></div>
   <div class="grid">
-    <div class="map"><svg id="svg" viewBox="0 0 961 545" role="img" aria-label="AGF 2026 부스 배치도"></svg></div>
+    <div class="mapbox" id="mapbox">
+      <div class="zoom" role="group" aria-label="지도 크기">
+        <button type="button" id="zout" aria-label="축소">−</button><span class="zl" id="zl">100%</span><button type="button" id="zin" aria-label="확대">+</button><button type="button" class="fit" id="zfit">전체</button>
+      </div>
+      <div class="map" id="mapScroll"><svg id="svg" viewBox="0 0 961 545" role="img" aria-label="AGF 2026 부스 배치도"></svg></div>
+    </div>
     <aside id="panel" aria-label="부스 명단">
       <div class="pin">
       <button class="close" id="closeP" type="button" aria-label="닫기">×</button>
@@ -295,8 +307,11 @@ OTHERS.forEach(([x,y,w,h,col])=>{const g=el("g",{class:"ghost"});el("rect",{x,y,
 const gs={};
 BOOTHS.forEach(b=>{
   const g=el("g",{class:"booth",tabindex:0,role:"button","aria-label":`${b.code} ${b.title}, 모델 ${b.models.length}명`});
+  const cx=b.x+b.w/2;
+  // 작은 부스는 손가락으로 누르기 쉽게 보이지 않는 터치 영역을 넓힘
+  if(b.w<30||b.h<30){const pw=Math.max(b.w,30),ph=Math.max(b.h,30);el("rect",{x:cx-pw/2,y:b.y+b.h/2-ph/2,width:pw,height:ph,class:"hit"},g)}
   el("rect",{x:b.x,y:b.y,width:b.w,height:b.h,rx:3,fill:b.c},g);
-  const cx=b.x+b.w/2,big=b.w>=60&&b.h>=30;
+  const big=b.w>=60&&b.h>=30;
   if(big){const fs=Math.min(15,b.w/b.title.length*1.7);
     el("text",{x:cx,y:b.y+b.h/2,"text-anchor":"middle","font-size":fs,class:"lbl"},g,b.title);
     el("text",{x:cx,y:b.y+b.h/2+14,"text-anchor":"middle","font-size":10,class:"lbl"},g,b.code);}
@@ -310,6 +325,17 @@ BOOTHS.forEach(b=>{
   gs[b.code]=g;
 });
 
+// 지도 확대·축소 (폰은 처음부터 확대해서 보여줌)
+const ms=document.getElementById("mapScroll"),zl=document.getElementById("zl");
+const ZS=[1,1.4,1.8,2.4,3.2];const isPhone=matchMedia("(max-width:860px)").matches;let Z=1;
+function setZ(z){const ow=svg.getBoundingClientRect().width||1,c=ms.scrollLeft+ms.clientWidth/2;Z=z;svg.style.width=(z*100)+"%";
+  const nw=svg.getBoundingClientRect().width;ms.scrollLeft=c*nw/ow-ms.clientWidth/2;zl.textContent=Math.round(z*100)+"%"}
+document.getElementById("zin").onclick=()=>setZ(ZS.find(v=>v>Z+.01)||Z);
+document.getElementById("zout").onclick=()=>setZ([...ZS].reverse().find(v=>v<Z-.01)||Z);
+document.getElementById("zfit").onclick=()=>setZ(1);
+function focusBooth(b){if(Z<2.4&&isPhone)setZ(2.4);const k=svg.getBoundingClientRect().width/961;
+  ms.scrollTo({left:(b.x+b.w/2)*k-ms.clientWidth/2,behavior:"smooth"})}
+if(isPhone){setZ(2.4);ms.scrollLeft=0}
 const panel=document.getElementById("panel"),pbody=document.getElementById("pbody"),q=document.getElementById("q");
 const norm=s=>(s||"").toLowerCase().replace(/[\s·:\-_.()（）]/g,"");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -338,8 +364,9 @@ function search(){
   found.forEach(([b,ms])=>{const c=document.createElement("button");c.type="button";c.className="chip";
     const names=ms.slice(0,4).map(m=>esc(m.name)+(m.ch?`(${esc(m.ch)})`:"")).join(", ")+(ms.length>4?` 외 ${ms.length-4}명`:"");
     c.innerHTML=`<b>${b.code}</b> ${esc(b.title)}${ms.length?" — "+names:""}`;
-    c.onclick=()=>{show(b);gs[b.code].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"})};hits.appendChild(c)});
+    c.onclick=()=>{show(b);focusBooth(b)};hits.appendChild(c)});
   if(found.length===1&&window.innerWidth>860)show(found[0][0]);
+  focusBooth(found[0][0]);
 }
 q.addEventListener("input",search);
 document.getElementById("clr").onclick=()=>{q.value="";search();q.focus()};
@@ -350,7 +377,7 @@ const cards=document.getElementById("cards");
 [...BOOTHS].sort((a,b)=>a.code.localeCompare(b.code)).forEach(b=>{
   const d=document.createElement("div");d.className="card";
   d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}</h3><div class="names">${b.models.map(m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"")).join(" · ")}</div></button>`;
-  d.querySelector("button").onclick=()=>{show(b);gs[b.code].scrollIntoView({behavior:"smooth",block:"center",inline:"center"})};
+  d.querySelector("button").onclick=()=>{document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b);focusBooth(b)};
   cards.appendChild(d)});
 </script>
 </body>
