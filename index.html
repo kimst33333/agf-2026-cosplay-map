@@ -113,6 +113,17 @@ ol.tt li.all .ev{color:var(--accent);font-weight:700}
 ol.tt li.hit .ev{background:var(--hl);color:var(--hl-ink);border-radius:4px;padding:0 4px}
 ol.tt li.now{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
 ol.tt li.now .tm::after{content:" 지금";color:var(--accent);font-weight:700}
+/* 명단 날짜 버튼·표시 */
+.dsum{font-size:12.5px;color:var(--sub);margin:-2px 0 6px}
+.dd{grid-column:1;display:flex;gap:3px;align-items:center;margin-top:3px;flex-wrap:wrap}
+.dd b{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--sub);line-height:17px}
+.dd b.y{background:var(--accent);border-color:var(--accent);color:#fff}
+.dd b.u{border-style:dashed}
+.dd i{font-style:normal;font-size:11px;color:var(--sub)}
+.dd .only{font-size:11px;font-weight:700;background:var(--hl);color:var(--hl-ink);border-radius:5px;padding:0 6px;line-height:17px}
+ul.ml li.on{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px;padding-left:8px;padding-right:6px}
+ul.ml li.on .cn{color:var(--accent)}
+ul.ml li.off{opacity:.38}
 .card .ttag{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:0 5px;margin-left:auto}
 .close{display:none;position:absolute;top:8px;right:10px;z-index:1;border:0;background:none;font-size:24px;cursor:pointer;color:var(--sub)}
 section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:8px 0 10px}
@@ -512,6 +523,22 @@ const toMin=s=>{const[h,m]=s.split(":").map(Number);return h*60+m};
 function isNow(day,tm){if(todayKey()!==day)return false;const n=new Date(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=s0&&c<e0}
 
 let sel=null,cur={tab:"list",day:null};
+// 모델별 출연 날짜: ① 명단 칸·소그룹 제목에 적힌 날짜(12/4~5 등) ② 그 부스 시간표에 이름이 나오는 날
+// 근거가 없으면 null(날짜 미공개) - 추측해서 채우지 않음
+const ALLD=["12/4","12/5","12/6"];
+let listDay=todayKey();
+const baseName=n=>norm(n.replace(/\(.*?\)/g,""));
+function modelDays(b,m){
+  const found=new Set();
+  ((m.ch||"")+" "+(m.grp||"")).replace(/12\/(\d)(?:\s*~\s*(\d))?/g,(_,a,c)=>{for(let d=+a;d<=+(c||a);d++)found.add("12/"+d)});
+  if(found.size)return{known:ALLD,days:[...found]};
+  const sc=SCHED[b.code];if(!sc)return null;
+  const rows=d=>sc.days[d].map(r=>norm(r.ev+" "+r.sub)).join("|");
+  const allRows=Object.keys(sc.days).map(rows).join("|");
+  if(!b.models.some(x=>baseName(x.name)&&allRows.includes(baseName(x.name))))return null;
+  const nm=baseName(m.name);if(!nm)return null;
+  return{known:Object.keys(sc.days),days:Object.keys(sc.days).filter(d=>rows(d).includes(nm))};
+}
 function show(b,tab,day){
   if(sel)gs[sel].classList.remove("sel");sel=b.code;gs[b.code].classList.add("sel");markBooth(b);
   const sc=SCHED[b.code];tab=sc?(tab||"list"):"list";
@@ -526,16 +553,27 @@ function show(b,tab,day){
       html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":""].join(" ")}"><span class="tm">${esc(r.tm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
     html+=`</ol>`;
   }else{
+    const info=b.models.map(m=>modelDays(b,m)),ld=listDay;
+    html+=`<div class="days">${[["all","전체"],...ALLD.map(d=>[d,DAYNAME[d]])].map(([v,l])=>`<button type="button" data-lday="${v}" aria-pressed="${(ld||"all")===v}">${l}</button>`).join("")}</div>`;
+    if(!info.some(Boolean))html+=`<p class="dsum">이 부스는 날짜별 출연 정보가 아직 없습니다.</p>`;
+    else if(ld){const on=info.filter(x=>x&&x.known.includes(ld)&&x.days.includes(ld)).length,unk=info.filter(x=>!x||!x.known.includes(ld)).length;
+      html+=`<p class="dsum">${DAYNAME[ld]} 출연 ${on}명${unk?` · 날짜 미공개 ${unk}명`:""}</p>`;}
     let grp=null;html+=`<ul class="ml">`;
-    b.models.forEach(m=>{
+    b.models.forEach((m,i)=>{
       if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
-      html+=`<li class="${hitM(m,t)?"hit":""}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
+      const x=info[i];let st="",dd="";
+      if(x){const only=x.known.length===3&&x.days.length===1;
+        dd=ALLD.map(d=>`<b class="${!x.known.includes(d)?"u":x.days.includes(d)?"y":""}" title="${x.known.includes(d)?(x.days.includes(d)?"출연":"안 나옴"):"미공개"}">${DAYNAME[d].slice(-1)}</b>`).join("");
+        if(ld&&x.known.includes(ld)){st=x.days.includes(ld)?"on":"off";if(st==="on"&&only)dd+=`<span class="only">이날만</span>`;}
+      }else dd=`<i>날짜 미공개</i>`;
+      html+=`<li class="${[hitM(m,t)?"hit":"",st].join(" ")}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}<span class="dd">${dd}</span>${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
     });
     html+=`</ul>`;
   }
   pbody.innerHTML=html+"</div>";panel.classList.add("open");
   pbody.querySelectorAll("[data-tab]").forEach(x=>x.onclick=()=>show(b,x.dataset.tab,cur.day));
   pbody.querySelectorAll("[data-day]").forEach(x=>x.onclick=()=>show(b,"time",x.dataset.day));
+  pbody.querySelectorAll("[data-lday]").forEach(x=>x.onclick=()=>{listDay=x.dataset.lday==="all"?null:x.dataset.lday;show(b,"list")});
 }
 function search(){
   const t=norm(q.value),hits=document.getElementById("hits");hits.innerHTML="";
