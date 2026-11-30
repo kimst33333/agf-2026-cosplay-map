@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AGF 2026 코스어 지도</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 위 검색줄 → 왼쪽 배치도(SVG) / 오른쪽 부스 명단 패널(폰은 아래 시트) → 그 아래 부스별 전체 명단 */
+:root{
+  --bg:#f7f5fa; --surface:#ffffff; --fg:#1d1a24; --sub:#6d6779; --line:#e4dfeb;
+  --accent:#d6336c; --hl:#ffc828; --hl-ink:#1d1a24; --mapbg:#ffffff; --ghost:#cfc8da;
+  --display:"Black Han Sans","Noto Sans KR",system-ui,sans-serif;
+  --body:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15131b; --surface:#1f1c27; --fg:#ece8f3; --sub:#a39cb1; --line:#332e3e;
+  --accent:#ff5c93; --hl:#ffd24a; --hl-ink:#15131b; --mapbg:#1b1922; --ghost:#3b3547; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15131b; --surface:#1f1c27; --fg:#ece8f3; --sub:#a39cb1; --line:#332e3e;
+  --accent:#ff5c93; --hl:#ffd24a; --hl-ink:#15131b; --mapbg:#1b1922; --ghost:#3b3547; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:break-word;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;justify-content:space-between}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(24px,4vw,34px);margin:0;line-height:1.1;letter-spacing:.5px}
+h1 span{color:var(--accent)}
+header>div{min-width:0}
+.meta{color:var(--sub);font-size:13px}
+.search{position:relative}
+.search input{width:100%;padding:12px 44px 12px 14px;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg)}
+.search input:focus{outline:none;border-color:var(--accent)}
+.search button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;cursor:pointer;color:var(--sub);width:36px;height:36px}
+.hits{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--sub);min-height:0}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:5px 11px;cursor:pointer;font:inherit;font-size:13px}
+.chip b{color:var(--accent)}
+.chip:focus-visible,.booth:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+.map{background:var(--mapbg);border:1px solid var(--line);border-radius:14px;padding:6px;overflow-x:auto}
+svg{display:block;width:100%;min-width:620px;height:auto}
+.ghost rect{fill:var(--ghost)}
+.ghost text{fill:var(--sub);font-size:7px}
+.booth{cursor:pointer}
+.booth rect{stroke:var(--mapbg);stroke-width:1.5;transition:opacity .15s}
+.booth .lbl{font-family:var(--body);font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.4);stroke-width:2.5px;pointer-events:none}
+.booth .tag{font-family:var(--body);font-weight:700;fill:var(--fg);paint-order:stroke;stroke:var(--mapbg);stroke-width:3px;font-size:10px;pointer-events:none}
+.booth .cnt{fill:var(--accent)}
+.booth .cnt-t{fill:#fff;font-size:8px;font-weight:700;pointer-events:none}
+svg.dim .booth rect{opacity:.2}
+svg.dim .booth.match rect{opacity:1}
+.booth.match rect,.booth.sel rect{stroke:var(--hl);stroke-width:4}
+@media (prefers-reduced-motion:no-preference){.booth.match rect{animation:pulse 1.1s ease-in-out infinite}}
+@keyframes pulse{50%{stroke-width:7}}
+.stage{fill:var(--accent)}
+.stage-t{fill:#fff;font-family:var(--display)}
+.hall{fill:var(--sub);font-size:11px}
+aside{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:max(12px,env(safe-area-inset-top,0px));max-height:calc(100vh - 24px);overflow:auto}
+aside h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0;line-height:1.2}
+.bmeta{color:var(--sub);font-size:13px;margin:2px 0 10px}
+.grp{font-size:12px;font-weight:700;letter-spacing:.3px;color:var(--accent);margin:12px 0 2px}
+ul.ml{list-style:none;margin:0;padding:0}
+ul.ml li{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.cn{font-weight:700}
+.ch{color:var(--sub);font-size:13px;grid-column:1}
+.sns{grid-row:1/3;grid-column:2;font-size:12px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 8px;white-space:nowrap}
+li.hit .cn,li.hit .ch mark{background:var(--hl);color:var(--hl-ink);border-radius:3px;padding:0 2px}
+mark{background:none;color:inherit}
+.empty{color:var(--sub);line-height:1.7;margin:0}
+.close{display:none;float:right;border:0;background:none;font-size:24px;cursor:pointer;color:var(--sub)}
+section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:8px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.card h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+.card h3 .code{font-family:var(--display);font-weight:400;color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
+.card .names{font-size:13px;color:var(--sub);margin-top:6px}
+.card button{all:unset;cursor:pointer;display:block}
+.card:hover{border-color:var(--accent)}
+footer{color:var(--sub);font-size:12px}
+footer a{color:var(--accent)}
+@media (max-width:860px){
+  .grid{grid-template-columns:1fr}
+  aside{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:62vh;border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.22);
+    transform:translateY(110%);transition:transform .25s;z-index:20;
+    padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  aside.open{transform:none}
+  .close{display:block}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AGF 2026 <span>코스어</span> 지도</h1>
+      <div class="meta">2026.12.4(금)~12.6(일) · 킨텍스 · 부스를 누르면 모델 명단, 검색하면 부스가 강조됩니다</div>
+    </div>
+  </header>
+  <div class="search">
+    <label for="q" hidden>검색</label>
+    <input id="q" type="search" placeholder="코스어·캐릭터·게임 검색 (예: 시루, 니케, 루시)" autocomplete="off">
+    <button id="clr" type="button" aria-label="검색어 지우기">×</button>
+  </div>
+  <div class="hits" id="hits" aria-live="polite"></div>
+  <div class="grid">
+    <div class="map"><svg id="svg" viewBox="0 0 961 522" role="img" aria-label="AGF 2026 부스 배치도"></svg></div>
+    <aside id="panel" aria-label="부스 명단">
+      <button class="close" id="closeP" type="button" aria-label="닫기">×</button>
+      <div id="pbody"><p class="empty">분홍 숫자가 붙은 부스를 누르면 그 부스에 나오는 코스어와 캐릭터가 여기에 나옵니다.<br>폰에서는 아래에서 올라옵니다.</p></div>
+    </aside>
+  </div>
+  <section class="all">
+    <h2>부스별 전체 명단</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.11.29 업데이트 기준). 배치도 위치는 대략적인 위치입니다. 명단은 행사 전에 바뀔 수 있습니다.
+    <a href="https://m.blog.naver.com/kbk518/224497380704" target="_blank" rel="noopener">원문 보기</a></footer>
+</div>
+
+<script>
+// 모델 한 줄: "코스어|캐릭터|SNS" (SNS: i:인스타 아이디, x:X 아이디). "#제목" 줄은 소그룹 제목.
+const BOOTHS = [
+ {code:"A02",title:"실버 팰리스",x:445,y:420,w:118,h:58,c:"#5b5670",note:"캐릭터명 미정",m:`
+니쿨리(러시아)||x:nikulli
+상현|휴긴|i:xx_firstquarter
+비첸||
+영덕||i:youngduck_01
+리브||i:liv_cos
+맹나현 (DJ CHEEZ)||i:dj_cheez_
+펌킨||i:good_duck71
+실버키(중국)||x:silverkey_0814
+타코마유이(중국)||x:Takomayuyi
+항아||i:hangah_`},
+ {code:"A04",title:"요스타",x:624,y:420,w:118,h:60,c:"#2fa7ae",m:`
+#명일방주
+시루|수트르|i:siru_0207
+챠코|켈시 에스페란타|i:chacco.o
+리리 (A)|Mon3tr|i:riri_thisway
+김진|프라마닉스 더 프레리타|i:jinniichan
+#작혼: 리치 마작
+시안|이치히메|i:cyan_nyacos
+#스텔라 소라
+미우뮤|치토세|i:miumyu_cosplay
+타카네(일본)|베아트리스|x:_taka_nene21
+마요네즈|나즈나|i:_mayomayoneze
+노에|카에데|i:noe0606_`},
+ {code:"A05",title:"소녀전선: 블루코버넌트",x:40,y:368,w:72,h:38,c:"#25365e",m:`
+리세|12/4~5 모신나강 · 12/6 토로로|i:ri_appleseed
+모모땅|12/4~5 나강 · 12/6 치타|i:momo__0w0
+미에로|12/4~5 토로로|i:miero_cos
+바나|12/6 모신나강|i:vana_0122
+요무|12/6 나강|i:uyomyomu
+차냥|12/4~5 치타|x:Mi0_LOL`},
+ {code:"A10",title:"트릭컬 리바이브",x:756,y:300,w:60,h:30,c:"#c08a10",note:"에피드게임즈",m:`
+린땅|리뉴아|i:ly______cos
+샘솔|에르핀-왕도|i:xaemxol
+노솜(소무)|버터|i:love_soms2
+희야|죠안|i:heeya_cosplay
+하루이누(일본)|스피키|x:haru_no_inu
+봉|에르핀 남성 Ver.|i:bong_cosplay05
+용빵|에르핀 남성 Ver.|i:dragonbread_
+하빈|에르핀 남성 Ver.|x:Hae_binl`},
+ {code:"A11",title:"스마일게이트",x:24,y:192,w:40,h:152,c:"#e0632f",note:"미래시 · 카오스 제로 나이트메어",m:`
+#미래시
+Nene(일본)|엔데|x:__zzz___oo0
+Sithle(일본)|이츠카|x:Sithle011
+설화|티에리아|i:god.seolhwa
+먼지|뉴|i:monzi_cos
+아이|레몬|i:lovelyai_cos
+Natsume(중국)|엠블라|x:natsume0v0
+댱이|이브|i:dyang.yi
+Yuri(중국)|이브|x:lilium725`},
+ {code:"A12",title:"브라운더스트2",x:86,y:205,w:108,h:62,c:"#d0283a",m:`
+송주아|오버라이드 산타 루벤시아|i:ww0205ww
+김연지|도미넌트 산타 발제|i:carmineee__
+초열|미라클 산타 마모니르|i:choyeolc
+라강|미라클 프레젠트 팔레트|i:ra_kang_cosplay
+민한나|매지컬 윈터 올리비에|i:minhanna0914
+소리|퓨어 산타 신성 유스티아|i:sori_cosplay`},
+ {code:"A13",title:"스콘",x:286,y:218,w:40,h:56,c:"#e83d6b",note:"버추얼 유튜버 엔터테인먼트",m:`
+#미츄(MEECHU)
+몰리|이오몽|i:molly._.zzing
+청아희|마젯|i:chung.ahhee
+아오|미녕이데려오깨|i:ao0ii11
+꼬온|앵보|i:ggon_0314
+챠|세노|i:chxaxx_
+티거|부쿠키|i:reggit_0228
+#블루점프(Blue Jump)
+리리 (B)|제갈금자|i:405riri
+애롱|모구구|x:holdup_hr
+꼬묘|하로하|x:Go_gommyo
+#스콘 소속 기타
+RUMI|HEXIA - 루시|i:rumi_ins
+보미|아홀로 루파|i:mero._.bomi`},
+ {code:"A16",title:"아주르 프로밀리아",x:485,y:157,w:118,h:58,c:"#3e5a9c",m:`
+빛베리|도산소옥|i:berry_3.14_official
+뽀야|한요요|i:ppoya.___
+블리|캐시벨|i:topazbli
+밤비|멧사|i:bambi_jesuis2
+쫑긋|테라라|i:_pikupiku_u
+뮤|루루카|i:_mewcos
+온기|샬레|i:__ongi
+미음|애니스|i:030mieum030`},
+ {code:"A17",title:"승리의 여신: 니케",x:628,y:142,w:72,h:48,c:"#e8892f",m:`
+야살|마리안:퀸|i:yasal_170
+릴루|홍련:신살|i:leeloonya
+윤선요|라푼젤:생츄어리|i:sunyoyun
+에키홀릭|라피:레드 후드|i:eki_holic
+셀포|아니스:스타|i:selpo_s2
+슈마|네온:비전 아이|i:supermk33`},
+ {code:"A32",title:"밸로프",x:222,y:28,w:44,h:40,c:"#c2185b",note:"라스트오리진",m:`
+#라스트오리진
+갸니|레오나 (12/4~5)|i:gyani_cos
+달샤샤|미호 (12/4~5)|i:dal_shasha`},
+ {code:"A35",title:"아우터플레인",x:553,y:30,w:22,h:40,c:"#a3172f",m:`
+죠미|돌리|i:jomi_cos_
+강인경|성야의 축복 다이안|i:inkyung97
+RORO(일본 활동)|루나|x:R0R0133769`},
+ {code:"B03",title:"대원미디어",x:370,y:300,w:105,h:107,c:"#9b5de5",note:"니벨아레나(카드게임)",m:`
+#12/4(금) 승리의 여신: 니케
+쿠라맛챠|신데렐라|i:kuramatcha_8
+한혜리|아니스|i:hhr_301
+#12/5(토) 블루 아카이브
+나코|유우카|i:sev5nako
+요나|리오|i:yonacos_`},
+ {code:"C10",title:"VLooM",x:146,y:150,w:16,h:14,c:"#2aa7d8",note:"크리에이터 굿즈 · 버추얼",m:`
+적묘||x:luvmyo_cos`},
+ {code:"D06",title:"AMD · 샌디스크",x:484,y:316,w:60,h:22,c:"#2f9e57",m:`
+시나||i:shiina_cosplay`},
+ {code:"D17",title:"그린기린",x:232,y:120,w:26,h:26,c:"#2f9e57",note:"웹툰 스튜디오",m:`
+#아카데미에서 살아남기
+로오|에드|i:rooh_cos
+엔쥬|예니카|x:enjyu_ming9
+여운|로르텔|x:yeoo_un
+연서|루시|x:yywill11
+굴냥|클라리스|i:9ul_cos
+#아카데미 플레이어를 죽였다
+가디|코린|x:Gadi_Ori
+하늘|마리에|x:H_ANEUL_2
+새나|아리샤|x:__COSAENA
+헬라|화란|i:hell_ra_s2
+세빛|에린|i:sebit_star
+#프롤로그에서 30년이 흘렀다
+신라|이반|i:sinla_cos
+히스|엔리케|i:hisscos_`},
+ {code:"D20",title:"미스틱뮤즈",x:118,y:128,w:16,h:14,c:"#2f9e57",note:"코스프레 모델 에이전시",m:`
+정제니||i:jen2jen2_
+미오||i:mio_love_y
+정다별이||i:jdabyeol2
+온양갱||i:onyang_030
+자몽||i:jamongcc
+kkom||i:kkomdyo
+심유이||i:super_yuisann`},
+];
+// 명단이 없는 부스(배경용)
+const OTHERS=[["A33",282,35,178,38],["B01~03",617,33,80,14],["B06",617,48,80,18],["C13",642,87,26,35],["A34",497,52,20,22],["B04",282,95,40,40],["B05",418,95,40,40],["D18",513,110,32,32],["C26",138,37,16,34],["C27",189,37,16,34],["C28",32,55,40,13],["D23",100,55,16,14],["D12",205,96,16,16],["A14",427,234,90,42],["D08",541,235,36,40],["D09",620,234,76,42],["A15",405,193,42,18],["C04",353,198,16,12],["B11",229,212,22,16],["D10",216,252,46,26],["B02",340,234,40,36],["C03",304,295,28,30],["D05",100,312,24,14],["C05",163,300,16,28],["B09",232,312,14,14],["B01",126,362,42,32],["A06",204,355,72,44],["A07",306,365,36,35],["C01",115,437,52,52],["D02",205,428,44,44],["B07",292,428,62,44],["A01",388,445,22,24],["B08",488,372,56,30],["D07",568,316,0,0],["D04",586,355,18,42],["A03",587,428,28,40],["A08",640,320,50,45],["B02",640,375,50,45],["A09",712,328,18,18],["C02",716,383,14,14],["B04",765,365,40,55],["D03",775,448,40,40]];
+
+// 데이터 파싱
+BOOTHS.forEach(b=>{let grp="";b.models=[];b.m.trim().split("\n").forEach(l=>{l=l.trim();if(!l)return;
+  if(l[0]==="#"){grp=l.slice(1);return}
+  const [name,ch,sns]=l.split("|");let url="";
+  if(sns&&sns.startsWith("i:"))url="https://www.instagram.com/"+sns.slice(2)+"/";
+  else if(sns&&sns.startsWith("x:"))url="https://x.com/"+sns.slice(2);
+  b.models.push({name,ch:ch||"",grp,url,handle:sns?sns.slice(2):"",site:sns?(sns[0]==="i"?"Instagram":"X"):""});});});
+
+const NS="http://www.w3.org/2000/svg",svg=document.getElementById("svg");
+const el=(t,a,p=svg,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+// 무대·홀
+el("rect",{x:722,y:8,width:232,height:226,rx:6,fill:"none",stroke:"var(--accent)","stroke-width":1.5});
+el("rect",{x:740,y:62,width:196,height:156,rx:8,class:"stage"});
+el("text",{x:838,y:148,"text-anchor":"middle","font-size":34,class:"stage-t"},svg,"AGF 2026");
+el("text",{x:838,y:40,"text-anchor":"middle","font-size":11,class:"hall"},svg,"RED STAGE");
+el("rect",{x:808,y:280,width:70,height:110,rx:4,fill:"#3d7fd6"});
+el("text",{x:843,y:338,"text-anchor":"middle","font-size":9,fill:"#fff","font-weight":700},svg,"BLUE STAGE");
+[[85,"Hall 1"],[270,"Hall 2"],[455,"Hall 3"],[640,"Hall 4"],[825,"Hall 5"]].forEach(([x,t])=>el("text",{x,y:514,"text-anchor":"middle",class:"hall"},svg,t));
+OTHERS.forEach(([c,x,y,w,h])=>{if(!w)return;const g=el("g",{class:"ghost"});el("rect",{x,y,width:w,height:h,rx:2},g);
+  if(w>=24&&h>=14)el("text",{x:x+w/2,y:y+h/2+3,"text-anchor":"middle"},g,c)});
+
+const gs={};
+BOOTHS.forEach(b=>{
+  const g=el("g",{class:"booth",tabindex:0,role:"button","aria-label":`${b.code} ${b.title}, 모델 ${b.models.length}명`});
+  el("rect",{x:b.x,y:b.y,width:b.w,height:b.h,rx:3,fill:b.c},g);
+  const cx=b.x+b.w/2,big=b.w>=60&&b.h>=30;
+  if(big){const fs=Math.min(15,b.w/b.title.length*1.7);
+    el("text",{x:cx,y:b.y+b.h/2,"text-anchor":"middle","font-size":fs,class:"lbl"},g,b.title);
+    el("text",{x:cx,y:b.y+b.h/2+14,"text-anchor":"middle","font-size":10,class:"lbl"},g,b.code);}
+  else{const above=b.y>40,ly=above?b.y-5:b.y+b.h+12;
+    el("text",{x:cx,y:ly,"text-anchor":"middle",class:"tag"},g,b.title.split(" · ")[0]+" "+b.code);}
+  // 인원 배지
+  const bx=b.x+b.w-2,by=b.y+2;el("circle",{cx:bx,cy:by,r:8,class:"cnt"},g);
+  el("text",{x:bx,y:by+3,"text-anchor":"middle",class:"cnt-t"},g,b.models.length);
+  g.addEventListener("click",()=>show(b));
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(b)}});
+  gs[b.code]=g;
+});
+
+const panel=document.getElementById("panel"),pbody=document.getElementById("pbody"),q=document.getElementById("q");
+const norm=s=>(s||"").toLowerCase().replace(/[\s·:\-_.()（）]/g,"");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hitM=(m,t)=>t&&(norm(m.name).includes(t)||norm(m.ch).includes(t)||norm(m.handle).includes(t));
+let sel=null;
+function show(b){
+  if(sel)gs[sel].classList.remove("sel");sel=b.code;gs[b.code].classList.add("sel");
+  const t=norm(q.value);let html=`<h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${b.models.length}명</div>`;
+  let grp=null;html+=`<ul class="ml">`;
+  b.models.forEach(m=>{
+    if(m.grp!==grp){grp=m.grp;if(grp)html+=`</ul><div class="grp">${esc(grp)}</div><ul class="ml">`;}
+    html+=`<li class="${hitM(m,t)?"hit":""}"><span class="cn">${esc(m.name)}</span>${m.ch?`<span class="ch">${esc(m.ch)}</span>`:""}${m.url?`<a class="sns" href="${m.url}" target="_blank" rel="noopener">${m.site} ↗</a>`:""}</li>`;
+  });
+  pbody.innerHTML=html+"</ul>";pbody.scrollTop=0;panel.scrollTop=0;panel.classList.add("open");
+}
+function search(){
+  const t=norm(q.value),hits=document.getElementById("hits");hits.innerHTML="";
+  Object.values(gs).forEach(g=>g.classList.remove("match"));
+  if(!t){svg.classList.remove("dim");return}
+  const found=[];
+  BOOTHS.forEach(b=>{const ms=b.models.filter(m=>hitM(m,t)||norm(m.grp).includes(t));
+    const bh=norm(b.title).includes(t)||norm(b.note).includes(t)||norm(b.code)===t;
+    if(ms.length||bh){gs[b.code].classList.add("match");found.push([b,ms])}});
+  svg.classList.add("dim");
+  if(!found.length){hits.textContent="검색 결과가 없습니다. 코스어 이름, 캐릭터, 게임 이름으로 찾아보세요.";return}
+  found.forEach(([b,ms])=>{const c=document.createElement("button");c.type="button";c.className="chip";
+    const names=ms.slice(0,4).map(m=>esc(m.name)+(m.ch?`(${esc(m.ch)})`:"")).join(", ")+(ms.length>4?` 외 ${ms.length-4}명`:"");
+    c.innerHTML=`<b>${b.code}</b> ${esc(b.title)}${ms.length?" — "+names:""}`;
+    c.onclick=()=>{show(b);gs[b.code].scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"})};hits.appendChild(c)});
+  if(found.length===1&&window.innerWidth>860)show(found[0][0]);
+}
+q.addEventListener("input",search);
+document.getElementById("clr").onclick=()=>{q.value="";search();q.focus()};
+document.getElementById("closeP").onclick=()=>panel.classList.remove("open");
+
+// 전체 명단 카드
+const cards=document.getElementById("cards");
+[...BOOTHS].sort((a,b)=>a.code.localeCompare(b.code)).forEach(b=>{
+  const d=document.createElement("div");d.className="card";
+  d.innerHTML=`<button type="button"><h3><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}</h3><div class="names">${b.models.map(m=>esc(m.name)+(m.ch&&!/^12\//.test(m.ch)?` <small>(${esc(m.ch)})</small>`:"")).join(" · ")}</div></button>`;
+  d.querySelector("button").onclick=()=>{show(b);gs[b.code].scrollIntoView({behavior:"smooth",block:"center",inline:"center"})};
+  cards.appendChild(d)});
+</script>
+</body>
+</html>
