@@ -152,6 +152,30 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .card .dcount.none{color:var(--sub);font-weight:500}
 .card.dim{opacity:.55}
 .card .ttag~.dcount{margin-left:6px}
+/* 방문 계획 */
+.plan{margin:22px 0 6px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card,transparent)}
+.plan h3{font-size:14px;margin:14px 0 6px}
+.plan ol.pt{list-style:none;margin:0;padding:0}
+.plan ol.pt li{display:grid;grid-template-columns:96px 1fr;gap:2px 10px;padding:7px 6px;border-bottom:1px dashed var(--line)}
+.plan ol.pt li:last-child{border-bottom:0}
+.plan .pt .tm{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px}
+.plan .pt .ev{font-size:13.5px}
+.plan .pt .who{grid-column:2;font-size:13px;color:var(--sub)}
+.plan .pt li.now{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
+.plan .pt li.now .tm::after{content:" 지금";color:var(--accent)}
+.plan .pt li.past{opacity:.45}
+.plan .bk{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.plan .bk .code{font-size:11px;color:#fff;border-radius:4px;padding:0 5px;line-height:17px}
+.plan .bk:hover{text-decoration:underline}
+.plan .hall{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:4px;font-weight:500}
+.plan .ov{font-size:10.5px;font-weight:700;color:#c8402f;border:1px solid #c8402f;border-radius:4px;padding:0 4px;margin-left:4px}
+.plan .only{font-size:10.5px;font-weight:700;background:var(--hl);color:var(--hl-ink);border-radius:4px;padding:0 4px;margin-left:2px}
+.plan .free{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.plan .free>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.plan .free .who{color:var(--sub);margin-top:4px}
+.plan .free .unk{font-size:12px;color:var(--sub);margin-top:3px}
+.plan .done{font-size:13px;color:var(--sub)}
+@media (max-width:560px){.plan ol.pt li{grid-template-columns:78px 1fr}.plan{padding:12px}}
 .allhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 10px}
 .allhead h2{margin:0!important}
 .allhead .days{margin:0}
@@ -198,12 +222,17 @@ footer a{color:var(--accent)}
       </div>
     </aside>
   </div>
+  <section class="plan" id="plan">
+    <div class="allhead"><h2>방문 계획</h2><div class="days" id="planDays"></div></div>
+    <p class="dsum" id="planSum"></p>
+    <div id="planBody"></div>
+  </section>
   <section class="all">
     <div class="allhead"><h2>부스별 전체 명단</h2><div class="days" id="cardDays"></div></div>
     <p class="dsum" id="cardSum"></p>
     <div class="cards" id="cards"></div>
   </section>
-  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.11.29 업데이트 기준). 배치도는 블로그에 실린 배치도 이미지의 좌표를 그대로 옮겼습니다. 명단은 행사 전에 바뀔 수 있습니다.
+  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.11.29 업데이트 기준). 배치도는 AGF 2026 공식 부스 배치도 기준입니다. 명단은 행사 전에 바뀔 수 있습니다.
     <a href="https://m.blog.naver.com/kbk518/224497380704" target="_blank" rel="noopener">원문 보기</a></footer>
 </div>
 
@@ -716,11 +745,65 @@ document.addEventListener("click",e=>{
   if(FIXED.has(s.dataset.shot))return;
   const k=s.dataset.shot,on=!SHOT.has(k);on?SHOT.add(k):SHOT.delete(k);saveShot();
   document.querySelectorAll("[data-shot]").forEach(x=>{if(x.dataset.shot===k)x.classList.toggle("shot",on)});
-  shotInfo();
+  shotInfo();renderPlan();
 },true);
 // 명단 패널과 전체 명단의 날짜 선택을 하나로 맞춤
 function setListDay(v){listDay=v;renderCards();if(sel&&cur.tab==="list"&&panel.classList.contains("open"))show(BOOTHS.find(x=>x.code===sel),"list")}
 renderCards();
+
+// 방문 계획 - 고른 날에 나오는 '줄 안 그은' 모델만으로 시간표 일정 + 시간 자유 부스
+const planDays=document.getElementById("planDays"),planSum=document.getElementById("planSum"),planBody=document.getElementById("planBody");
+let planDay=todayKey()||"12/5";
+const HALLX=[86,278,467,655,840];
+const hallOf=b=>{const cx=b.x+b.w/2;let i=0;HALLX.forEach((x,j)=>{if(Math.abs(x-cx)<Math.abs(HALLX[i]-cx))i=j});return i+1};
+function slotTime(tm){const ts=(tm.match(/\d{1,2}:\d{2}/g)||[]);if(!ts.length)return null;const a=toMin(ts[0]);return{a,b:ts[1]?toMin(ts[1]):a+30}}
+const hm=v=>String(Math.floor(v/60)).padStart(2,"0")+":"+String(v%60).padStart(2,"0");
+const GENERIC=/포토|쇼|퍼레이드|무대|이벤트 존|체키|전원/;
+const bkHtml=b=>`<button type="button" class="bk" data-pb="${b.code}"><span class="code" style="background:${b.c}">${b.code}</span>${esc(b.title)}</button><span class="hall">${hallOf(b)}홀</span>`;
+function renderPlan(){
+  const d=planDay;
+  planDays.innerHTML=ALLD.map(v=>`<button type="button" data-pday="${v}" aria-pressed="${v===d}">${DAYNAME[v]}</button>`).join("");
+  planDays.querySelectorAll("[data-pday]").forEach(x=>x.onclick=()=>{planDay=x.dataset.pday;renderPlan()});
+  const slots=[],free=[];let left=0,unkN=0;
+  BOOTHS.forEach(b=>{
+    const today=[],unk=[];
+    b.models.forEach(m=>{if(SHOT.has(b.code+"|"+m.name))return;const x=modelDays(b,m);
+      if(!x)unk.push(m);else if(x.known.includes(d)&&x.days.includes(d))today.push([m,x])});
+    left+=today.length;unkN+=unk.length;
+    const sc=SCHED[b.code]&&SCHED[b.code].days[d];
+    if(sc&&today.length){
+      sc.forEach(r=>{const t=slotTime(r.tm);if(!t)return;const txt=norm((r.ev+" "+r.sub).replace(/휴식\s*:.*$/,""));   // 휴식 중인 사람은 빼고 봄
+        const any=b.models.filter(m=>baseName(m.name)&&txt.includes(baseName(m.name)));
+        const who=today.filter(([m])=>baseName(m.name)&&txt.includes(baseName(m.name)));
+        if(any.length&&!who.length)return;                 // 나오는 사람을 다 찍음
+        if(!any.length&&(!GENERIC.test(r.ev+" "+r.sub)||/오디오/.test(r.ev)))return; // 사진과 무관한 행사
+        slots.push({b,r,t,who:who.length?who:today,all:!who.length})});
+    }else if(today.length||unk.length)free.push({b,today,unk});
+  });
+  slots.sort((x,y)=>x.t.a-y.t.a||x.t.b-y.t.b);
+  free.sort((x,y)=>hallOf(x.b)-hallOf(y.b)||x.b.code.localeCompare(y.b.code));
+  const tk=todayKey()===d,now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  const names=(list,b)=>list.map(([m,x])=>shotSpan(b,m)+(x&&x.known.length===3&&x.days.length===1?'<span class="only">이날만</span>':"")).join(" · ");
+  planSum.textContent=`${DAYNAME[d]} 아직 안 찍은 출연자 ${left}명${unkN?` · 날짜 미공개 ${unkN}명`:""} · 이름을 누르면 줄이 그어지고 계획에서 빠집니다.`;
+  let h="";
+  if(slots.length){
+    h+=`<h3>시간이 정해진 일정</h3><ol class="pt">`;
+    slots.forEach(s=>{const cls=tk&&nm>=s.t.a&&nm<s.t.b?"now":tk&&nm>=s.t.b?"past":"";
+      h+=`<li class="${cls}"><span class="tm">${hm(s.t.a)}–${hm(s.t.b)}</span><span class="ev">${bkHtml(s.b)} · ${esc(s.r.ev)}</span><span class="who">${s.all?"출연자: ":""}${names(s.who,s.b)}</span></li>`});
+    h+=`</ol>`;
+  }
+  if(free.length){
+    h+=`<h3>시간 상관없이 들를 부스 <small style="font-weight:400;color:var(--sub)">(시간표가 없음 · 홀 순서)</small></h3><div class="free">`;
+    free.forEach(f=>{h+=`<div>${bkHtml(f.b)}${f.today.length?`<div class="who">${names(f.today,f.b)}</div>`:""}${f.unk.length?`<div class="unk">날짜 미공개: ${f.unk.map(m=>shotSpan(f.b,m)).join(" · ")}</div>`:""}</div>`});
+    h+=`</div>`;
+  }
+  if(!slots.length&&!free.length)h=`<p class="done">이날 볼 모델을 모두 찍었습니다.</p>`;
+  planBody.innerHTML=h;
+  planBody.querySelectorAll("[data-pb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.pb);
+    document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b,SCHED[b.code]?"time":"list",d);focusBooth(b)});
+}
+renderPlan();
+setInterval(()=>{if(todayKey()===planDay)renderPlan()},60000);
 </script>
 </body>
 </html>
