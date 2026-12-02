@@ -1232,6 +1232,11 @@ function renderLive(){
 }
 renderLive();
 setInterval(renderLive,60000);
+// 폰에서 다른 앱·꺼진 화면에서 돌아오면 타이머를 기다리지 않고 바로 다시 확인
+function refreshNow(){if(document.visibilityState!=="visible")return;renderLive();if(todayKey()===planDay)renderPlan()}
+document.addEventListener("visibilitychange",refreshNow);
+addEventListener("pageshow",refreshNow);
+addEventListener("focus",refreshNow);
 </script>
 </body>
 </html>
