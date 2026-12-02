@@ -152,6 +152,10 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .card h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
 .card h3 .code{font-family:var(--display);font-weight:400;color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
+.card.live{border:3px solid #ff2d78;box-shadow:0 0 0 4px color-mix(in srgb,#ff2d78 30%,transparent)}
+.card.live h3::after{content:"● 진행 중";font-size:11px;font-weight:700;color:#fff;background:#ff2d78;border-radius:999px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.card.live{animation:livecard .9s ease-in-out infinite alternate}}
+@keyframes livecard{to{box-shadow:0 0 0 9px color-mix(in srgb,#ff2d78 8%,transparent)}}
 .card.sel{border:3px solid var(--bc,var(--hl));box-shadow:0 0 0 4px color-mix(in srgb,var(--bc,var(--hl)) 30%,transparent)}
 @media (prefers-reduced-motion:no-preference){.card.sel{animation:cardbl .7s ease-in-out infinite alternate}}
 @keyframes cardbl{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--bc,var(--hl)) 8%,transparent)}}
@@ -995,7 +999,7 @@ function renderCards(){
   shotInfo();
   cards.innerHTML="";
   list.forEach(({b,g})=>{
-    const d=document.createElement("div");d.className="card"+(ld&&!g.on.length&&!g.unk.length?" dim":"")+(b.code===sel?" sel":"");d.dataset.code=b.code;d.style.setProperty("--bc",b.c);
+    const d=document.createElement("div");d.className="card"+(ld&&!g.on.length&&!g.unk.length?" dim":"")+(b.code===sel?" sel":"")+(gs[b.code]&&gs[b.code].classList.contains("live")?" live":"");d.dataset.code=b.code;d.style.setProperty("--bc",b.c);
     let body,cnt="";
     if(!ld)body=`<div class="names">${b.models.map(m=>nmHtml(m,b)).join(" · ")}</div>`;
     else{
@@ -1222,7 +1226,7 @@ function renderLive(){
   const d=todayKey(),n=NOW(),nm=n.getHours()*60+n.getMinutes(),live=[];
   BOOTHS.forEach(b=>{let on=null;const sc=d&&SCHED[b.code]&&SCHED[b.code].days[d];
     if(sc)sc.forEach(r=>{const t=slotTime(r.tm);if(t&&nm>=t.a&&nm<t.b&&isCosRow(b,r))on=on||r});
-    gs[b.code].classList.toggle("live",!!on);if(on)live.push([b,on])});
+    gs[b.code].classList.toggle("live",!!on);const cd=document.querySelector(`#cards .card[data-code="${b.code}"]`);if(cd)cd.classList.toggle("live",!!on);if(on)live.push([b,on])});
   livebar.innerHTML=live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"";
   livebar.querySelectorAll("[data-lb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.lb);show(b,"time",d);focusBooth(b)});
 }
