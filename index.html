@@ -79,6 +79,15 @@ svg.dim .booth.match rect{opacity:1}
 svg.picked .booth:not(.sel) rect:not(.hit),svg.picked .ghost rect{opacity:.18}
 svg.picked .booth:not(.sel) text{opacity:.35}
 svg.picked .booth.sel rect:not(.hit){opacity:1;stroke:var(--hl);stroke-width:5}
+#livemarks{pointer-events:none}
+#livemarks .lv{fill:#ff2d78;stroke:#fff;stroke-width:1.5}
+#livemarks .lt{fill:#fff;font-size:8.5px;font-weight:800;text-anchor:middle;dominant-baseline:central;letter-spacing:.3px}
+@media (prefers-reduced-motion:no-preference){
+  #livemarks .lr{animation:nudgeR .8s ease-in-out infinite}
+  #livemarks .ll{animation:nudgeL .8s ease-in-out infinite}
+}
+@keyframes nudgeR{50%{transform:translateX(4px)}}
+@keyframes nudgeL{50%{transform:translateX(-4px)}}
 #selmark{pointer-events:none}
 #selmark .ring{fill:none;stroke:var(--hl);stroke-width:3}
 #selmark .pin{fill:var(--accent);stroke:#fff;stroke-width:2}
@@ -1227,6 +1236,14 @@ function renderLive(){
   BOOTHS.forEach(b=>{let on=null;const sc=d&&SCHED[b.code]&&SCHED[b.code].days[d];
     if(sc)sc.forEach(r=>{const t=slotTime(r.tm);if(t&&nm>=t.a&&nm<t.b&&isCosRow(b,r))on=on||r});
     gs[b.code].classList.toggle("live",!!on);const cd=document.querySelector(`#cards .card[data-code="${b.code}"]`);if(cd)cd.classList.toggle("live",!!on);if(on)live.push([b,on])});
+  // 진행 중 부스: 옆에서 가리키는 분홍 'LIVE' 화살표(선택 핀은 위쪽이라 겹치지 않게 옆에)
+  const oldL=document.getElementById("livemarks");if(oldL)oldL.remove();
+  if(live.length){const g=el("g",{id:"livemarks"});
+    live.forEach(([b])=>{const cy=b.y+b.h/2,right=b.x<60;   // 지도 왼쪽 끝 부스는 오른쪽에서 가리킴
+      const w=34,h=15,tip=8,x0=right?b.x+b.w+3:b.x-3;   // x0 = 화살표 끝(부스에 닿는 점)
+      const d=right?`M${x0} ${cy} l${tip} ${-h/2} h${w} v${h} h${-w} z`:`M${x0} ${cy} l${-tip} ${-h/2} h${-w} v${h} h${w} z`;
+      const a=el("g",{class:right?"ll":"lr"},g);el("path",{d,class:"lv"},a);
+      el("text",{x:right?x0+tip+w/2:x0-tip-w/2,y:cy,class:"lt"},a,"LIVE")})}
   livebar.innerHTML=live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"";
   livebar.querySelectorAll("[data-lb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.lb);show(b,"time",d);focusBooth(b)});
 }
