@@ -535,7 +535,7 @@ function setZ(z){const ow=svg.getBoundingClientRect().width||1,c=ms.scrollLeft+m
 document.getElementById("zin").onclick=()=>setZ(ZS.find(v=>v>Z+.01)||Z);
 document.getElementById("zout").onclick=()=>setZ([...ZS].reverse().find(v=>v<Z-.01)||Z);
 document.getElementById("zfit").onclick=()=>setZ(1);
-function focusBooth(b){if(Z<2.4&&isPhone)setZ(2.4);const k=svg.getBoundingClientRect().width/961;
+function focusBooth(b){const k=svg.getBoundingClientRect().width/961;
   ms.scrollTo({left:(b.x+b.w/2)*k-ms.clientWidth/2,behavior:"smooth"})}
 const panel=document.getElementById("panel"),pbody=document.getElementById("pbody"),q=document.getElementById("q");
 const norm=s=>(s||"").toLowerCase().replace(/[\s·:\-_.()（）]/g,"");
