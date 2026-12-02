@@ -152,6 +152,9 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .card h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
 .card h3 .code{font-family:var(--display);font-weight:400;color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
+.card.sel{border:3px solid var(--bc,var(--hl));box-shadow:0 0 0 4px color-mix(in srgb,var(--bc,var(--hl)) 30%,transparent)}
+@media (prefers-reduced-motion:no-preference){.card.sel{animation:cardbl .7s ease-in-out infinite alternate}}
+@keyframes cardbl{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--bc,var(--hl)) 8%,transparent)}}
 .card .names{font-size:13px;color:var(--sub);margin-top:6px}
 .card .row{font-size:13px;margin-top:6px;color:var(--sub)}
 .card .lab{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px;margin-right:5px;line-height:18px;border:1px solid var(--line)}
@@ -918,6 +921,7 @@ function show(b,tab,day){
   pbody.querySelectorAll("[data-lday]").forEach(x=>x.onclick=()=>setListDay(x.dataset.lday==="all"?null:x.dataset.lday));
 }
 function showGhost(code){
+  markCard(null);
   const old=document.getElementById("selmark");if(old)old.remove();
   if(sel){gs[sel].classList.remove("sel");sel=null}svg.classList.remove("picked");
   Object.values(gG).forEach(g=>g.classList.remove("sel"));gG[code].classList.add("sel");
@@ -949,7 +953,9 @@ function search(){
 }
 q.addEventListener("input",search);
 document.getElementById("clr").onclick=()=>{q.value="";search();q.focus()};
+function markCard(code){const cs=document.getElementById("cards");cs.querySelectorAll(".card.sel").forEach(c=>c.classList.remove("sel"));if(code){const c=cs.querySelector(`.card[data-code="${code}"]`);if(c)c.classList.add("sel")}}
 function markBooth(b){
+  markCard(b.code);
   Object.values(gG).forEach(g=>g.classList.remove("sel"));
   const old=document.getElementById("selmark");if(old)old.remove();
   svg.classList.add("picked");
@@ -961,7 +967,7 @@ function markBooth(b){
   el("path",{d:`M${cx} ${ty} l-9 ${dir*14} a11 11 0 1 ${up?1:0} 18 0 z`,class:"pin"},pw);
   el("circle",{cx,cy:ty+dir*21,r:4.5,class:"pin-dot"},pw);
 }
-function unmark(){Object.values(gG).forEach(g=>g.classList.remove("sel"));const old=document.getElementById("selmark");if(old)old.remove();svg.classList.remove("picked");if(sel){gs[sel].classList.remove("sel");sel=null}}
+function unmark(){markCard(null);Object.values(gG).forEach(g=>g.classList.remove("sel"));const old=document.getElementById("selmark");if(old)old.remove();svg.classList.remove("picked");if(sel){gs[sel].classList.remove("sel");sel=null}}
 document.getElementById("closeP").onclick=()=>{panel.classList.remove("open");unmark()};
 // 지도 빈 곳을 누르면 선택 해제
 svg.addEventListener("click",e=>{if(!e.target.closest(".booth")&&!e.target.closest(".ghost.named"))unmark()});
@@ -989,7 +995,7 @@ function renderCards(){
   shotInfo();
   cards.innerHTML="";
   list.forEach(({b,g})=>{
-    const d=document.createElement("div");d.className="card"+(ld&&!g.on.length&&!g.unk.length?" dim":"");
+    const d=document.createElement("div");d.className="card"+(ld&&!g.on.length&&!g.unk.length?" dim":"")+(b.code===sel?" sel":"");d.dataset.code=b.code;d.style.setProperty("--bc",b.c);
     let body,cnt="";
     if(!ld)body=`<div class="names">${b.models.map(m=>nmHtml(m,b)).join(" · ")}</div>`;
     else{
