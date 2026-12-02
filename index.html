@@ -1005,6 +1005,8 @@ function renderCards(){
     const rank=({g})=>g.on.length?0:g.unk.length?1:2;list.sort((a,b)=>rank(a)-rank(b));
     cardSum.textContent=`${DAYNAME[ld]} 출연 확인 ${total}명 · 날짜 정보가 없는 부스 ${unkB}곳은 '날짜 미공개'로 따로 표시`;}
   else cardSum.textContent="날짜를 누르면 그날 나오는 사람을 부스별로 나눠 보여줍니다.";
+  // 지금 진행 중인 부스는 맨 위로
+  const isLive=b=>gs[b.code]&&gs[b.code].classList.contains("live")?1:0;list.sort((a,b)=>isLive(b.b)-isLive(a.b));
   shotInfo();
   cards.innerHTML="";
   list.forEach(({b,g})=>{
@@ -1231,6 +1233,7 @@ function isCosRow(b,r){
   const txt=norm(ev.replace(/휴식\s*:.*$/,""));
   return /포토|코스프레|체키|퍼레이드|무대|이벤트 존|전원/.test(ev)||b.models.some(m=>baseName(m.name)&&txt.includes(baseName(m.name)));
 }
+let lastLiveKey="";
 function renderLive(){
   const d=todayKey(),n=NOW(),nm=n.getHours()*60+n.getMinutes(),live=[];
   BOOTHS.forEach(b=>{let on=null;const sc=d&&SCHED[b.code]&&SCHED[b.code].days[d];
@@ -1244,6 +1247,7 @@ function renderLive(){
       const d=right?`M${x0} ${cy} l${tip} ${-h/2} h${w} v${h} h${-w} z`:`M${x0} ${cy} l${-tip} ${-h/2} h${-w} v${h} h${w} z`;
       const a=el("g",{class:right?"ll":"lr"},g);el("path",{d,class:"lv"},a);
       el("text",{x:right?x0+tip+w/2:x0-tip-w/2,y:cy,class:"lt"},a,"LIVE")})}
+  const lk=live.map(([b])=>b.code).join();if(lk!==lastLiveKey){lastLiveKey=lk;renderCards()}
   livebar.innerHTML=live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"";
   livebar.querySelectorAll("[data-lb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.lb);show(b,"time",d);focusBooth(b)});
 }
