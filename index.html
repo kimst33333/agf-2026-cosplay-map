@@ -854,8 +854,9 @@ function renderPlan(){
       sc.forEach(r=>{const t=slotTime(r.tm);if(!t)return;const txt=norm((r.ev+" "+r.sub).replace(/휴식\s*:.*$/,""));   // 휴식 중인 사람은 빼고 봄
         const any=b.models.filter(m=>baseName(m.name)&&txt.includes(baseName(m.name)));
         const who=today.filter(([m])=>baseName(m.name)&&txt.includes(baseName(m.name)));
+        const rule=boothRule(b.code);if(rule&&!rule.test(r.ev))return;   // 부스별로 정한 촬영 일정만
         if(any.length&&!who.length)return;                 // 나오는 사람을 다 찍음
-        if(!any.length&&(!GENERIC.test(r.ev+" "+r.sub)||/오디오/.test(r.ev)))return; // 사진과 무관한 행사
+        if(!rule&&!any.length&&(!GENERIC.test(r.ev+" "+r.sub)||/오디오/.test(r.ev)))return; // 사진과 무관한 행사
         slots.push({b,r,t,who:who.length?who:today,all:!who.length})});
     }else if(today.length||unk.length)free.push({b,today,unk});
   });
@@ -996,7 +997,10 @@ setInterval(()=>{if(todayKey()===planDay)renderPlan()},60000);
 // 지금 진행 중인 포토존·코스프레 일정이 있는 부스를 지도에서 반짝이게 (1분마다 다시 확인)
 const livebar=document.getElementById("livebar");
 const NOTCOS=/오디오|점심|글루톡|개발진|탑승 이벤트/;
+// 부스별 촬영 일정으로 치는 행사(사용자 지정): 이 부스들은 여기 맞는 행사만 추천 코스·정해진 일정·반짝임에 씀
+function boothRule(code){return ({A12:/포토타임/,A17:/코스프레|포토존/,A35:/^포토존/,D20:/포토타임/,B03:/메인 무대/,B07:/포토타임/})[code]||null}
 function isCosRow(b,r){
+  const rule=boothRule(b.code);if(rule)return rule.test(r.ev);
   const ev=r.ev+" "+r.sub;if(NOTCOS.test(r.ev))return false;
   const txt=norm(ev.replace(/휴식\s*:.*$/,""));
   return /포토|코스프레|체키|퍼레이드|무대|이벤트 존|전원/.test(ev)||b.models.some(m=>baseName(m.name)&&txt.includes(baseName(m.name)));
