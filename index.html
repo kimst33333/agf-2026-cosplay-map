@@ -635,6 +635,27 @@ const SCHED={
 14:30|매거진 배포|
 15:30|포토타임|하루 · 토미아 · 냐오
 16:00|매거진 배포|`}},
+ A11:{src:"미래시 무대 시간표 (금~일)",note:"출연 코스어별 날짜는 아직 공개되지 않았습니다. ON STAGE와 인사 타임만 촬영 일정으로 칩니다.",days:{
+ "12/4":`10:00-11:00|미래시 ON STAGE : 리터너를 이겨라|리터너 런웨이와 아케이드
+11:30-12:30|의원님과 함께 하는 두근두근 사인회|
+13:00-14:00|미래시 ON STAGE : 의원님과의 첫만남|
+14:30-15:30|의원님과 함께 하는 두근두근 사인회|
+16:00-17:00|미래시 ON STAGE : 리터너와 함께 하는 실시간 오픈톡|리터너에게 궁금한 점을 질문해 볼 시간
+17:00-17:30|어게인 미래시 - 럭키드로우|
+17:30-18:00|의원님, 다음에 또 만나요! 애정 가득 인사 타임|`,
+ "12/5":`10:00-11:00|미래시 ON STAGE : 리터너를 이겨라|리터너 런웨이와 아케이드
+11:30-12:30|의원님과 함께 하는 두근두근 사인회|
+13:00-14:00|미래시 ON STAGE : 의원님과의 첫만남|
+14:30-15:30|의원님과 함께 하는 두근두근 사인회|
+16:00-17:00|미래시 ON STAGE : 리터너와 함께 하는 실시간 오픈톡|리터너에게 궁금한 점을 질문해 볼 시간
+17:00-17:30|어게인 미래시 - 럭키드로우|
+17:30-18:00|의원님, 다음에 또 만나요! 애정 가득 인사 타임|`,
+ "12/6":`10:00-11:00|미래시 ON STAGE : 리터너를 이겨라|리터너 런웨이와 아케이드
+11:30-12:30|의원님과 함께 하는 두근두근 사인회|
+13:00-14:00|미래시 ON STAGE : 의원님과의 첫만남|
+14:30-15:30|의원님과 함께 하는 두근두근 사인회|
+16:00-16:30|어게인 미래시 - 럭키드로우|
+16:30-17:00|의원님, 다음에 또 만나요! 애정 가득 인사 타임|`}},
  B03:{src:"니벨아레나 이벤트 시간표 (금~토)",note:"각 회차는 선착순입니다. 이벤트 존 촬영은 당일 구매 영수증이 있어야 참여할 수 있습니다.",days:{
  "12/4":`11:00-12:00|메인 무대 1회차|니케 코스어: 쿠라맛챠(신데렐라), 한혜리(아니스)
 13:00-14:00|이벤트 존 1회차|당일 구매 영수증 지참 후 참여, 선착순
@@ -858,7 +879,12 @@ function renderPlan(){
         if(any.length&&!who.length)return;                 // 나오는 사람을 다 찍음
         if(!rule&&!any.length&&(!GENERIC.test(r.ev+" "+r.sub)||/오디오/.test(r.ev)))return; // 사진과 무관한 행사
         slots.push({b,r,t,who:who.length?who:today,all:!who.length})});
-    }else if(today.length||unk.length)free.push({b,today,unk});
+    }else if(today.length||unk.length){
+      // 출연 날짜는 미공개지만 정해진 무대 일정이 있는 부스(예: 미래시)는 일정에도 보여 줌 - 추천 코스에서는 계속 '빈 시간에 들르기'로만 씀
+      const rule=boothRule(b.code);
+      if(sc&&rule&&!today.length)sc.forEach(r=>{const t=slotTime(r.tm);if(t&&rule.test(r.ev))slots.push({b,r,t,who:unk.map(m=>[m,null]),all:true,unkOnly:true})});
+      free.push({b,today,unk});
+    }
   });
   slots.sort((x,y)=>x.t.a-y.t.a||x.t.b-y.t.b);
   free.sort((x,y)=>hallOf(x.b)-hallOf(y.b)||x.b.code.localeCompare(y.b.code));
@@ -907,7 +933,7 @@ function routeStartMin(d){
 }
 function buildRoute(slots,free,d){
   const key=(b,m)=>b.code+"|"+m.name,need=new Map();
-  const wOf=x=>x&&x.known.length===3&&x.days.length===1?3:1;
+  const wOf=x=>!x?.5:x.known.length===3&&x.days.length===1?3:1;
   slots.forEach(s=>s.who.forEach(([m,x])=>need.set(key(s.b,m),{w:wOf(x),m,b:s.b})));
   free.forEach(f=>{f.today.forEach(([m,x])=>need.set(key(f.b,m),{w:wOf(x),m,b:f.b}));f.unk.forEach(m=>need.set(key(f.b,m),{w:.5,m,b:f.b}))});
   const opts=[...slots.map(s=>({slot:1,b:s.b,a:s.t.a,e:s.t.b,label:s.r.ev,keys:s.who.map(([m])=>key(s.b,m))})),
@@ -998,7 +1024,7 @@ setInterval(()=>{if(todayKey()===planDay)renderPlan()},60000);
 const livebar=document.getElementById("livebar");
 const NOTCOS=/오디오|점심|글루톡|개발진|탑승 이벤트/;
 // 부스별 촬영 일정으로 치는 행사(사용자 지정): 이 부스들은 여기 맞는 행사만 추천 코스·정해진 일정·반짝임에 씀
-function boothRule(code){return ({A12:/포토타임/,A17:/코스프레|포토존/,A35:/^포토존/,D20:/포토타임/,B03:/메인 무대/,B07:/포토타임/})[code]||null}
+function boothRule(code){return ({A11:/ON STAGE|인사 타임/,A12:/포토타임/,A17:/코스프레|포토존/,A35:/^포토존/,D20:/포토타임/,B03:/메인 무대/,B07:/포토타임/})[code]||null}
 function isCosRow(b,r){
   const rule=boothRule(b.code);if(rule)return rule.test(r.ev);
   const ev=r.ev+" "+r.sub;if(NOTCOS.test(r.ev))return false;
