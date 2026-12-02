@@ -87,6 +87,10 @@ svg.picked .booth.sel rect:not(.hit){opacity:1;stroke:var(--hl);stroke-width:5}
   #selmark .ring{animation:ring 1.4s ease-out infinite}
   #selmark .pinwrap{animation:bob 1s ease-in-out infinite}
 }
+@media (prefers-reduced-motion:no-preference){
+  svg.picked .booth.sel rect:not(.hit),svg.picked .ghost.sel rect{animation:selbl .7s ease-in-out infinite alternate}
+}
+@keyframes selbl{from{fill-opacity:1;stroke-opacity:1}to{fill-opacity:.3;stroke-opacity:.35}}
 @keyframes ring{0%{stroke-width:3;stroke-opacity:1}100%{stroke-width:22;stroke-opacity:0}}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .stage{fill:var(--accent)}
