@@ -527,7 +527,7 @@ BOOTHS.forEach(b=>{
   gs[b.code]=g;
 });
 
-// 지도 확대·축소 (폰은 처음부터 확대해서 보여줌)
+// 지도 확대·축소 (폰도 처음엔 100% 전체 보기)
 const ms=document.getElementById("mapScroll"),zl=document.getElementById("zl");
 const ZS=[1,1.4,1.8,2.4,3.2];const isPhone=matchMedia("(max-width:860px)").matches;let Z=1;
 function setZ(z){const ow=svg.getBoundingClientRect().width||1,c=ms.scrollLeft+ms.clientWidth/2;Z=z;svg.style.width=(z*100)+"%";
@@ -537,7 +537,6 @@ document.getElementById("zout").onclick=()=>setZ([...ZS].reverse().find(v=>v<Z-.
 document.getElementById("zfit").onclick=()=>setZ(1);
 function focusBooth(b){if(Z<2.4&&isPhone)setZ(2.4);const k=svg.getBoundingClientRect().width/961;
   ms.scrollTo({left:(b.x+b.w/2)*k-ms.clientWidth/2,behavior:"smooth"})}
-if(isPhone){setZ(2.4);ms.scrollLeft=0}
 const panel=document.getElementById("panel"),pbody=document.getElementById("pbody"),q=document.getElementById("q");
 const norm=s=>(s||"").toLowerCase().replace(/[\s·:\-_.()（）]/g,"");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
