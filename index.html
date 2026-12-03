@@ -220,7 +220,7 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .plan .pt .who{grid-column:2;font-size:13px;color:var(--sub)}
 .plan .pt li.now{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px}
 .plan .pt li.now .tm::after{content:" 지금";color:var(--accent)}
-.plan .pt li.past{opacity:.45}
+.plan .pt li.past,.tt li.past{opacity:.45}
 .plan .bk{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-weight:700}
 .plan .bk .code{font-size:11px;color:#fff;border-radius:4px;padding:0 5px;line-height:17px}
 .plan .bk:hover{text-decoration:underline}
@@ -885,6 +885,9 @@ const NOWQ=new URLSearchParams(location.search).get("t");
 function NOW(){if(NOWQ){const d=new Date(NOWQ);if(!isNaN(d))return d}return new Date()}
 function todayKey(){const n=NOW();if(n.getFullYear()!==2026||n.getMonth()!==11)return null;const k="12/"+n.getDate();return DAYNAME[k]?k:null}
 const toMin=s=>{const[h,m]=s.split(":").map(Number);return h*60+m};
+// 그날이 통째로 지났는지(예: 일요일에 금·토 일정을 볼 때)
+function dayPast(day){return NOW()>=new Date(2026,11,+day.split("/")[1]+1)}
+function isPast(day,tm){if(dayPast(day))return true;if(todayKey()!==day)return false;const n=NOW(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=e0}
 function isNow(day,tm){if(todayKey()!==day)return false;const n=NOW(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=s0&&c<e0}
 
 // 코스어 사진: 블로그 SNS 링크의 프로필 사진(photos/), 그림·기본 이미지인 몇 명만 안내 이미지에서 잘라 낸 것 - 키: 부스코드|이름
@@ -923,7 +926,7 @@ function show(b,tab,day){
   if(tab==="time"){
     html+=`<div class="days">${days.map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===day}">${DAYNAME[d]}</button>`).join("")}</div><p class="tsrc">${esc(sc.src)}${sc.note?"<br>"+esc(sc.note):""}</p><ol class="tt">`;
     sc.days[day].forEach(r=>{const all=/전원|웰컴|피날레|쇼|퍼레이드|점심|체키타임|메인 무대/.test(r.ev);
-      html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":""].join(" ")}"><span class="tm">${esc(r.tm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
+      html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":"",isPast(day,r.tm)?"past":""].join(" ")}"><span class="tm">${esc(r.tm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
     html+=`</ol>`;
   }else{
     const info=b.models.map(m=>modelDays(b,m)),ld=listDay;
@@ -1116,7 +1119,7 @@ function renderPlan(){
   if(VIEW==="route"){planBody.innerHTML=routeHtml(R,d,tk,nm);bindRoute();return}
   if(slots.length){
     h+=`<h3>시간이 정해진 일정</h3><ol class="pt">`;
-    slots.forEach(s=>{const cls=tk&&nm>=s.t.a&&nm<s.t.b?"now":tk&&nm>=s.t.b?"past":"";
+    slots.forEach(s=>{const cls=dayPast(d)?"past":tk&&nm>=s.t.a&&nm<s.t.b?"now":tk&&nm>=s.t.b?"past":"";
       h+=`<li class="${cls}"><span class="tm">${hm(s.t.a)}–${hm(s.t.b)}</span><span class="ev">${bkHtml(s.b)} · ${esc(s.r.ev)}</span><span class="who">${s.who.length?(s.all?"출연자: ":"")+names(s.who,s.b):(s.b.models.length?"출연자 모두 찍음":"")}</span></li>`});
     h+=`</ol>`;
   }
@@ -1218,7 +1221,7 @@ function routeHtml(R,d,tk,nm){
   let h=`<div class="route"><h3>추천 경로<span class="ctl">시작 <input type="time" id="rtStart" value="${st}" step="300">${routeStart!=null?'<button type="button" id="rtAuto">자동</button>':""}<button type="button" id="rtMap" aria-pressed="${routeOnMap}">지도에 경로 보기</button></span></h3>`;
   if(!R.steps.length)return h+`<p class="rsum">이 시간 이후로 찍을 수 있는 사람이 없습니다.</p></div>`;
   h+=`<ol class="rt">`;
-  R.steps.forEach(s=>{const e=s.s0+s.dur,cls=tk&&nm>=s.s0&&nm<e?"now":tk&&nm>=e?"past":"";
+  R.steps.forEach(s=>{const e=s.s0+s.dur,cls=dayPast(d)?"past":tk&&nm>=s.s0&&nm<e?"now":tk&&nm>=e?"past":"";
     const ns=s.ks.map(k=>R.need.get(k)),kn=ns.filter(n=>n.w>=1),un=ns.filter(n=>n.w<1);
     const ppl=kn.map(n=>shotSpan(n.b,n.m)+(n.w===3?'<span class="only">이날만</span>':"")).join(" · ")+(un.length?`${kn.length?"<br>":""}<small>날짜 미공개(있으면): </small>${un.map(n=>shotSpan(n.b,n.m)).join(" · ")}`:"");
     const mv=[s.w?`걸어서 약 ${s.w}분`:"",s.wait>=40?`빈 시간 ${s.wait>=60?Math.floor(s.wait/60)+"시간 ":""}${s.wait%60?s.wait%60+"분":""} (쉬거나 둘러보기)`:s.wait>=5?`${s.wait}분 기다림`:""].filter(Boolean).join(" · ");
