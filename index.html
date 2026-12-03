@@ -247,6 +247,13 @@ section.all h2{font-family:var(--display);font-weight:400;font-size:22px;margin:
 .plan ol.rt .who,.plan ol.rt .mv{grid-column:3;font-size:12.5px;color:var(--sub)}
 .plan ol.rt li.now{background:color-mix(in srgb,#ff2d78 10%,transparent);border-radius:8px}
 .plan ol.rt li.past{opacity:.45}
+.plan ol.rt li.now .tm::after{content:" 지금";color:#ff2d78;font-weight:700}
+li.soon1{background:color-mix(in srgb,#ff8a00 12%,transparent);border-radius:8px}
+li.soon2{background:color-mix(in srgb,#2f80ff 9%,transparent);border-radius:8px}
+.soonlb{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;margin-left:4px;white-space:nowrap}
+.soonlb.s1{color:#fff;background:#ff8a00}
+.soonlb.s2{color:#2f80ff;border:1px solid #2f80ff}
+svg.picked .ghost.sel rect{opacity:1}
 .plan .rsum{font-size:12.5px;color:var(--sub);margin-top:6px}
 @media (max-width:560px){.plan ol.rt li{grid-template-columns:22px minmax(0,1fr)}.plan ol.rt li>span,.plan ol.rt .who,.plan ol.rt .mv{grid-column:2}}
 .plan .bk .code{white-space:nowrap}
@@ -888,6 +895,9 @@ const toMin=s=>{const[h,m]=s.split(":").map(Number);return h*60+m};
 // 그날이 통째로 지났는지(예: 일요일에 금·토 일정을 볼 때)
 function dayPast(day){return NOW()>=new Date(2026,11,+day.split("/")[1]+1)}
 function isPast(day,tm){if(dayPast(day))return true;if(todayKey()!==day)return false;const n=NOW(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=e0}
+// 오늘 일정이 1~20분 뒤에 시작하면 남은 분, 아니면 null (지도·카드의 '곧 시작'과 같은 기준)
+function soonOf(day,a){if(todayKey()!==day)return null;const n=NOW(),m=a-(n.getHours()*60+n.getMinutes());return m>=1&&m<=20?m:null}
+const soonCls=m=>m==null?"":m<=10?"soon1":"soon2",soonLb=m=>m==null?"":`<em class="soonlb ${m<=10?"s1":"s2"}">${m}분 후</em>`;
 function isNow(day,tm){if(todayKey()!==day)return false;const n=NOW(),c=n.getHours()*60+n.getMinutes();const[a,b]=tm.split("-");const s0=toMin(a),e0=b?toMin(b):s0+30;return c>=s0&&c<e0}
 
 // 코스어 사진: 블로그 SNS 링크의 프로필 사진(photos/), 그림·기본 이미지인 몇 명만 안내 이미지에서 잘라 낸 것 - 키: 부스코드|이름
@@ -926,7 +936,8 @@ function show(b,tab,day){
   if(tab==="time"){
     html+=`<div class="days">${days.map(d=>`<button type="button" data-day="${d}" aria-pressed="${d===day}">${DAYNAME[d]}</button>`).join("")}</div><p class="tsrc">${esc(sc.src)}${sc.note?"<br>"+esc(sc.note):""}</p><ol class="tt">`;
     sc.days[day].forEach(r=>{const all=/전원|웰컴|피날레|쇼|퍼레이드|점심|체키타임|메인 무대/.test(r.ev);
-      html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":"",isPast(day,r.tm)?"past":""].join(" ")}"><span class="tm">${esc(r.tm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
+      const sm=soonOf(day,toMin(r.tm.split("-")[0]));
+      html+=`<li class="${[rowHit(r,t)?"hit":"",all?"all":"",isNow(day,r.tm)?"now":"",isPast(day,r.tm)?"past":"",soonCls(sm)].join(" ")}"><span class="tm">${esc(r.tm)}${soonLb(sm)}</span><span class="ev">${esc(r.ev)}${r.sub?`<small>${esc(r.sub)}</small>`:""}</span></li>`});
     html+=`</ol>`;
   }else{
     const info=b.models.map(m=>modelDays(b,m)),ld=listDay;
@@ -958,6 +969,7 @@ function showGhost(code){
   const old=document.getElementById("selmark");if(old)old.remove();
   if(sel){gs[sel].classList.remove("sel");sel=null}svg.classList.remove("picked");
   Object.values(gG).forEach(g=>g.classList.remove("sel"));gG[code].classList.add("sel");
+  {const r=gG[code].querySelector("rect");drawPin({x:+r.getAttribute("x"),y:+r.getAttribute("y"),w:+r.getAttribute("width"),h:+r.getAttribute("height")})}   // 참가사 부스도 핀·반짝임
   pbody.innerHTML=`<div class="phead"><h2>${esc(EXHIB[code])}</h2><div class="bmeta">부스 ${code}</div></div><div class="plist"><p class="empty">이 부스는 모델(코스어) 명단이 아직 없습니다. 참가사 이름만 표시합니다.</p></div>`;
   panel.classList.add("open");
 }
@@ -991,6 +1003,9 @@ function markBooth(b){
   markCard(b.code);
   Object.values(gG).forEach(g=>g.classList.remove("sel"));
   const old=document.getElementById("selmark");if(old)old.remove();
+  drawPin(b);
+}
+function drawPin(b){
   svg.classList.add("picked");
   const g=el("g",{id:"selmark"}),cx=b.x+b.w/2;
   el("rect",{x:b.x-3,y:b.y-3,width:b.w+6,height:b.h+6,rx:5,class:"ring"},g);
@@ -1119,8 +1134,8 @@ function renderPlan(){
   if(VIEW==="route"){planBody.innerHTML=routeHtml(R,d,tk,nm);bindRoute();return}
   if(slots.length){
     h+=`<h3>시간이 정해진 일정</h3><ol class="pt">`;
-    slots.forEach(s=>{const cls=dayPast(d)?"past":tk&&nm>=s.t.a&&nm<s.t.b?"now":tk&&nm>=s.t.b?"past":"";
-      h+=`<li class="${cls}"><span class="tm">${hm(s.t.a)}–${hm(s.t.b)}</span><span class="ev">${bkHtml(s.b)} · ${esc(s.r.ev)}</span><span class="who">${s.who.length?(s.all?"출연자: ":"")+names(s.who,s.b):(s.b.models.length?"출연자 모두 찍음":"")}</span></li>`});
+    slots.forEach(s=>{const sm=soonOf(d,s.t.a),cls=dayPast(d)?"past":tk&&nm>=s.t.a&&nm<s.t.b?"now":tk&&nm>=s.t.b?"past":soonCls(sm);
+      h+=`<li class="${cls}"><span class="tm">${hm(s.t.a)}–${hm(s.t.b)}${soonLb(sm)}</span><span class="ev">${bkHtml(s.b)} · ${esc(s.r.ev)}</span><span class="who">${s.who.length?(s.all?"출연자: ":"")+names(s.who,s.b):(s.b.models.length?"출연자 모두 찍음":"")}</span></li>`});
     h+=`</ol>`;
   }
   if(free.length){
@@ -1221,11 +1236,11 @@ function routeHtml(R,d,tk,nm){
   let h=`<div class="route"><h3>추천 경로<span class="ctl">시작 <input type="time" id="rtStart" value="${st}" step="300">${routeStart!=null?'<button type="button" id="rtAuto">자동</button>':""}<button type="button" id="rtMap" aria-pressed="${routeOnMap}">지도에 경로 보기</button></span></h3>`;
   if(!R.steps.length)return h+`<p class="rsum">이 시간 이후로 찍을 수 있는 사람이 없습니다.</p></div>`;
   h+=`<ol class="rt">`;
-  R.steps.forEach(s=>{const e=s.s0+s.dur,cls=dayPast(d)?"past":tk&&nm>=s.s0&&nm<e?"now":tk&&nm>=e?"past":"";
+  R.steps.forEach(s=>{const e=s.s0+s.dur,sm=soonOf(d,s.s0),cls=dayPast(d)?"past":tk&&nm>=s.s0&&nm<e?"now":tk&&nm>=e?"past":soonCls(sm);
     const ns=s.ks.map(k=>R.need.get(k)),kn=ns.filter(n=>n.w>=1),un=ns.filter(n=>n.w<1);
     const ppl=kn.map(n=>shotSpan(n.b,n.m)+(n.w===3?'<span class="only">이날만</span>':"")).join(" · ")+(un.length?`${kn.length?"<br>":""}<small>날짜 미공개(있으면): </small>${un.map(n=>shotSpan(n.b,n.m)).join(" · ")}`:"");
     const mv=[s.w?`걸어서 약 ${s.w}분`:"",s.wait>=40?`빈 시간 ${s.wait>=60?Math.floor(s.wait/60)+"시간 ":""}${s.wait%60?s.wait%60+"분":""} (쉬거나 둘러보기)`:s.wait>=5?`${s.wait}분 기다림`:""].filter(Boolean).join(" · ");
-    h+=`<li class="${cls}"><span class="tm">${hm(s.s0)}–${hm(e)}</span><span class="ev">${bkHtml(s.o.b)} · ${esc(s.o.label)}</span>${mv?`<span class="mv">${mv}</span>`:""}<span class="who">${ppl}</span></li>`});
+    h+=`<li class="${cls}"><span class="tm">${hm(s.s0)}–${hm(e)}${soonLb(sm)}</span><span class="ev">${bkHtml(s.o.b)} · ${esc(s.o.label)}</span>${mv?`<span class="mv">${mv}</span>`:""}<span class="who">${ppl}</span></li>`});
   h+=`</ol><p class="rsum">이날 남은 출연자 ${R.total}명 중 <b>${R.got}명</b>을 찍는 순서입니다${R.unkAll?` (날짜 미공개 ${R.unkAll}명 중 ${R.unkGot}명은 있으면 같이)`:""}.`;
   if(R.missed.length)h+=` 시간이 안 맞아 빠진 사람: ${R.missed.map(n=>`${esc(n.m.name)}(${n.b.code})`).join(", ")}.`;
   h+=` 시간표에 정해진 일정을 먼저 넣고, 시간표 없는 부스는 그 사이 빈 시간에만 넣었습니다. 이동 시간은 지도 거리로 어림한 값이고, 한 곳에 최대 20분 머문다고 잡았습니다.</p></div>`;
@@ -1282,6 +1297,8 @@ function renderLive(){
   soon.sort((x,y)=>x[2]-y[2]||x[0].code.localeCompare(y[0].code));
   livebar.innerHTML=(live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"")
     +(soon.length?`<b class="${soon[0][2]<=10?"s1":"s2"}">◷ 곧 시작</b>`+soon.map(([b,r,m])=>`<button type="button" class="${m<=10?"s1":"s2"}" data-lb="${b.code}">${m}분 후 · ${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"");
+  // 열려 있는 부스 시간표도 지금·지난·곧 시작 표시를 새로
+  if(sel&&cur.tab==="time"&&cur.day===d&&panel.classList.contains("open")){const sc=[pbody,...pbody.querySelectorAll("*")].filter(x=>x.scrollTop).map(x=>[x.className,x.scrollTop]);show(BOOTHS.find(x=>x.code===sel),"time",d);sc.forEach(([c,v])=>{const x=c?pbody.querySelector("."+String(c).split(" ")[0])||pbody:pbody;x.scrollTop=v})}
   livebar.querySelectorAll("[data-lb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.lb);show(b,"time",d);focusBooth(b)});
 }
 renderLive();
