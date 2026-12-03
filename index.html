@@ -486,7 +486,7 @@ RORO(일본 활동)|루나|x:R0R0133769`},
 #아카데미 플레이어를 죽였다
 가디|코린|x:Gadi_Ori
 하늘|마리에|x:H_ANEUL_2
-새나|아리샤|x:__COSAENA
+새나|아리샤 · 건강 문제로 불참|x:__COSAENA
 헬라|화란|i:hell_ra_s2
 세빛|에린 다누아 (12/4~6)|i:sebit_star
 #프롤로그에서 30년이 흘렀다
@@ -1013,6 +1013,7 @@ const baseName=n=>norm(n.replace(/\(.*?\)/g,""));
 // 사용자 확인: 브라운더스트2는 3일 모두 출연, 아우터플레인은 시간표에 없는 날은 안 나옴(금요일 강인경)
 const ALL3={A02:1,A04:1,A06:1,A11:1,A10:1,A12:1,D08:1},SCHED_ONLY={A35:1};
 function modelDays(b,m){
+  if(/불참/.test(m.ch||""))return{known:ALLD,days:[]};
   const found=new Set();
   ((m.ch||"")+" "+(m.grp||"")).replace(/12\/(\d)(?:\s*~\s*(\d))?/g,(_,a,c)=>{for(let d=+a;d<=+(c||a);d++)found.add("12/"+d)});
   if(found.size)return{known:ALLD,days:[...found]};
