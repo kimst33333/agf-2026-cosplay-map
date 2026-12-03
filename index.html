@@ -1192,9 +1192,17 @@ function shotInfo(){
   if(r)r.onclick=()=>{if(confirm("촬영 완료 표시를 모두 지울까요?")){SHOT.clear();FIXED.forEach(k=>SHOT.add(k));saveShot();document.querySelectorAll(".shot").forEach(e=>{if(!FIXED.has(e.dataset.shot))e.classList.remove("shot")});shotInfo()}};
 }
 function saveShot(){try{localStorage.setItem("agf2026_shot",JSON.stringify([...SHOT]))}catch(e){}}
+// 폰에서 스크롤하다 손가락이 닿아 빗금이 쳐지지 않게: 손가락이 움직였거나, 화면이 스크롤 중이었거나, 오래 누른 경우는 무시
+let shotTap=null,lastScrollAt=0;
+addEventListener("scroll",()=>{lastScrollAt=Date.now()},{capture:true,passive:true});
+document.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){shotTap=null;return}shotTap={x:e.clientX,y:e.clientY,t:Date.now(),bad:Date.now()-lastScrollAt<500}},{capture:true,passive:true});
+document.addEventListener("pointermove",e=>{if(shotTap&&Math.hypot(e.clientX-shotTap.x,e.clientY-shotTap.y)>8)shotTap.bad=true},{capture:true,passive:true});
+document.addEventListener("pointercancel",()=>{if(shotTap)shotTap.bad=true},{capture:true,passive:true});
+function shotTapOk(){if(!shotTap)return true;return !(shotTap.bad||lastScrollAt>=shotTap.t||Date.now()-shotTap.t>600)}
 document.addEventListener("click",e=>{
   const s=e.target.closest("[data-shot]");if(!s)return;
   e.preventDefault();e.stopPropagation();
+  if(!shotTapOk())return;
   if(FIXED.has(s.dataset.shot))return;
   const k=s.dataset.shot,on=!SHOT.has(k);on?SHOT.add(k):SHOT.delete(k);saveShot();
   document.querySelectorAll("[data-shot]").forEach(x=>{if(x.dataset.shot===k)x.classList.toggle("shot",on)});
