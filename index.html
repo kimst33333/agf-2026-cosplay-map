@@ -79,6 +79,20 @@ svg.dim .booth.match rect{opacity:1}
 svg.picked .booth:not(.sel) rect:not(.hit),svg.picked .ghost rect{opacity:.18}
 svg.picked .booth:not(.sel) text{opacity:.35}
 svg.picked .booth.sel rect:not(.hit){opacity:1;stroke:var(--hl);stroke-width:5}
+/* 곧 시작: 1~10분 = 주황 실선, 11~20분 = 파랑 점선 (진행 중 분홍과 구분) */
+.booth.soon1 rect:not(.hit){stroke:#ff8a00;stroke-width:3.5}
+.booth.soon2 rect:not(.hit){stroke:#2f80ff;stroke-width:3;stroke-dasharray:5 3}
+@media (prefers-reduced-motion:no-preference){
+  .booth.soon1 rect:not(.hit){animation:soonbl 1.3s ease-in-out infinite alternate}
+  .booth.soon2 rect:not(.hit){animation:soonbl 2s ease-in-out infinite alternate}
+}
+@keyframes soonbl{to{stroke-opacity:.25}}
+#livemarks .sb1{fill:#ff8a00;stroke:#fff;stroke-width:1.5}
+#livemarks .sb2{fill:#fff;stroke:#2f80ff;stroke-width:1.8}
+#livemarks .st1{fill:#fff;font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+#livemarks .st2{fill:#2f80ff;font-size:8px;font-weight:800;text-anchor:middle;dominant-baseline:central}
+.livebar b.s1{color:#ff8a00}.livebar b.s2{color:#2f80ff}
+.livebar button.s1{border-color:#ff8a00}.livebar button.s2{border-color:#2f80ff;border-style:dashed}
 #livemarks{pointer-events:none}
 #livemarks .lv{fill:#ff2d78;stroke:#fff;stroke-width:1.5}
 #livemarks .lt{fill:#fff;font-size:8.5px;font-weight:800;text-anchor:middle;dominant-baseline:central;letter-spacing:.3px}
@@ -1234,20 +1248,31 @@ function isCosRow(b,r){
 }
 let lastLiveKey="";
 function renderLive(){
-  const d=todayKey(),n=NOW(),nm=n.getHours()*60+n.getMinutes(),live=[];
-  BOOTHS.forEach(b=>{let on=null;const sc=d&&SCHED[b.code]&&SCHED[b.code].days[d];
-    if(sc)sc.forEach(r=>{const t=slotTime(r.tm);if(t&&nm>=t.a&&nm<t.b&&isCosRow(b,r))on=on||r});
+  const d=todayKey(),n=NOW(),nm=n.getHours()*60+n.getMinutes(),live=[],soon=[];
+  BOOTHS.forEach(b=>{let on=null,nx=null;const sc=d&&SCHED[b.code]&&SCHED[b.code].days[d];
+    if(sc)sc.forEach(r=>{const t=slotTime(r.tm);if(!t||!isCosRow(b,r))return;
+      if(nm>=t.a&&nm<t.b)on=on||r;
+      const m=t.a-nm;if(m>=1&&m<=20&&(!nx||m<nx.m))nx={r,m}});
+    const s1=!on&&nx&&nx.m<=10,s2=!on&&nx&&nx.m>10;
+    gs[b.code].classList.toggle("soon1",!!s1);gs[b.code].classList.toggle("soon2",!!s2);
+    if(!on&&nx)soon.push([b,nx.r,nx.m]);
     gs[b.code].classList.toggle("live",!!on);const cd=document.querySelector(`#cards .card[data-code="${b.code}"]`);if(cd)cd.classList.toggle("live",!!on);if(on)live.push([b,on])});
   // 진행 중 부스: 옆에서 가리키는 분홍 'LIVE' 화살표(선택 핀은 위쪽이라 겹치지 않게 옆에)
   const oldL=document.getElementById("livemarks");if(oldL)oldL.remove();
-  if(live.length){const g=el("g",{id:"livemarks"});
+  if(live.length||soon.length){const g=el("g",{id:"livemarks"});
+    soon.forEach(([b,,m])=>{const cy=b.y+b.h/2,right=b.x<60,k=m<=10?1:2,w=36,h=14;
+      const x=right?b.x+b.w+4:b.x-4-w;
+      const a=el("g",{},g);el("rect",{x,y:cy-h/2,width:w,height:h,rx:7,class:"sb"+k},a);
+      el("text",{x:x+w/2,y:cy,class:"st"+k},a,m+"분 후")});
     live.forEach(([b])=>{const cy=b.y+b.h/2,right=b.x<60;   // 지도 왼쪽 끝 부스는 오른쪽에서 가리킴
       const w=34,h=15,tip=8,x0=right?b.x+b.w+3:b.x-3;   // x0 = 화살표 끝(부스에 닿는 점)
       const d=right?`M${x0} ${cy} l${tip} ${-h/2} h${w} v${h} h${-w} z`:`M${x0} ${cy} l${-tip} ${-h/2} h${-w} v${h} h${w} z`;
       const a=el("g",{class:right?"ll":"lr"},g);el("path",{d,class:"lv"},a);
       el("text",{x:right?x0+tip+w/2:x0-tip-w/2,y:cy,class:"lt"},a,"LIVE")})}
   const lk=live.map(([b])=>b.code).join();if(lk!==lastLiveKey){lastLiveKey=lk;renderCards()}
-  livebar.innerHTML=live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"";
+  soon.sort((x,y)=>x[2]-y[2]);
+  livebar.innerHTML=(live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"")
+    +(soon.length?`<b class="${soon[0][2]<=10?"s1":"s2"}">◷ 곧 시작</b>`+soon.map(([b,r,m])=>`<button type="button" class="${m<=10?"s1":"s2"}" data-lb="${b.code}">${m}분 후 · ${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"");
   livebar.querySelectorAll("[data-lb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.lb);show(b,"time",d);focusBooth(b)});
 }
 renderLive();
