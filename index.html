@@ -332,7 +332,7 @@ footer a{color:var(--accent)}
 <script>
 // 모델 한 줄: "코스어|캐릭터|SNS" (SNS: i:인스타 아이디, x:X 아이디). "#제목" 줄은 소그룹 제목.
 const BOOTHS = [
- {code:"A02",title:"실버 팰리스",x:458.4,y:423.8,w:88.4,h:44.7,c:"#5b5670",note:"캐릭터명 미정",m:`
+ {code:"A02",title:"실버 팰리스",x:458.4,y:423.8,w:88.4,h:44.7,c:"#5b5670",note:"날짜 미공개 · 3일 모두 출연 예상",m:`
 니쿨리(러시아)||x:nikulli
 상현|휴긴|i:xx_firstquarter
 비첸||
@@ -343,7 +343,7 @@ const BOOTHS = [
 실버키(중국)||x:silverkey_0814
 타코마유이(중국)||x:Takomayuyi
 항아||i:hangah_`},
- {code:"A04",title:"요스타",x:648.7,y:433.4,w:67.3,h:35.1,c:"#2fa7ae",m:`
+ {code:"A04",title:"요스타",x:648.7,y:433.4,w:67.3,h:35.1,c:"#2fa7ae",note:"날짜 미공개 · 3일 모두 출연 예상",m:`
 #명일방주
 시루|수트르|i:siru_0207
 챠코|켈시 에스페란타|i:chacco.o
@@ -363,7 +363,7 @@ const BOOTHS = [
 바나|12/6 모신나강|i:vana_0122
 요무|12/6 나강|i:uyomyomu
 차냥|12/4~5 치타|x:Mi0_LOL`},
- {code:"A06",title:"페이트/그랜드 오더 (넷마블)",x:207.6,y:352.2,w:70.6,h:44.2,c:"#d65c9e",note:"출연 코스어별 날짜는 미공개",m:`
+ {code:"A06",title:"페이트/그랜드 오더 (넷마블)",x:207.6,y:352.2,w:70.6,h:44.2,c:"#d65c9e",note:"날짜 미공개 · 3일 모두 출연 예상",m:`
 나리땽|BB|i:nariddyang
 키타로(일본)|빛의 코얀스카야|x:kitaro_cos
 은묘|마슈|i:enmyo_cos
@@ -381,7 +381,7 @@ const BOOTHS = [
 봉|에르핀 남성 Ver.|i:bong_cosplay05
 용빵|에르핀 남성 Ver.|i:dragonbread_
 하빈|에르핀 남성 Ver.|x:Hae_binl`},
- {code:"A11",title:"스마일게이트",x:33.2,y:208.5,w:29.3,h:105.7,c:"#e0632f",note:"미래시 · 카오스 제로 나이트메어",m:`
+ {code:"A11",title:"스마일게이트",x:33.2,y:208.5,w:29.3,h:105.7,c:"#e0632f",note:"미래시 · 카오스 제로 나이트메어 · 날짜 미공개, 3일 모두 출연 예상",m:`
 #미래시
 Nene(일본)|엔데|x:__zzz___oo0
 Sithle(일본)|이츠카|x:Sithle011
@@ -992,8 +992,9 @@ const SHOT=new Set([...FIXED,...(()=>{try{return JSON.parse(localStorage.getItem
 const ALLD=["12/4","12/5","12/6"];
 let listDay=todayKey();
 const baseName=n=>norm(n.replace(/\(.*?\)/g,""));
+// 사용자 판단(2026-12-03): 실버 팰리스·요스타·페이트·스마일게이트는 큰 부스라 3일 모두 나오는 것으로 예상
 // 사용자 확인: 브라운더스트2는 3일 모두 출연, 아우터플레인은 시간표에 없는 날은 안 나옴(금요일 강인경)
-const ALL3={A10:1,A12:1,D08:1},SCHED_ONLY={A35:1};
+const ALL3={A02:1,A04:1,A06:1,A11:1,A10:1,A12:1,D08:1},SCHED_ONLY={A35:1};
 function modelDays(b,m){
   const found=new Set();
   ((m.ch||"")+" "+(m.grp||"")).replace(/12\/(\d)(?:\s*~\s*(\d))?/g,(_,a,c)=>{for(let d=+a;d<=+(c||a);d++)found.add("12/"+d)});
