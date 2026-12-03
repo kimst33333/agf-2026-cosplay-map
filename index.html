@@ -259,10 +259,6 @@ svg.picked .ghost.sel rect{opacity:1}
 .plan .rsum{font-size:12.5px;color:var(--sub);margin-top:6px}
 @media (max-width:560px){.plan ol.rt li{grid-template-columns:22px minmax(0,1fr)}.plan ol.rt li>span,.plan ol.rt .who,.plan ol.rt .mv{grid-column:2}}
 .plan .bk .code{white-space:nowrap}
-#route{pointer-events:none}
-#route .rl{fill:none;stroke:#ff2d78;stroke-width:2.2;stroke-dasharray:5 4;opacity:.85}
-#route .rc{fill:#ff2d78;stroke:#fff;stroke-width:1.5}
-#route .rn{fill:#fff;font-size:8px;font-weight:700;text-anchor:middle;dominant-baseline:central}
 .plan .done{font-size:13px;color:var(--sub)}
 @media (max-width:560px){.plan ol.pt li{grid-template-columns:78px 1fr}.plan{padding:12px}}
 .allhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 10px}
@@ -325,7 +321,7 @@ footer a{color:var(--accent)}
     <p class="dsum" id="cardSum"></p>
     <div class="cards" id="cards"></div>
   </section>
-  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.12.1 업데이트 기준). 배치도는 AGF 2026 공식 부스 배치도 기준입니다. 명단은 행사 전에 바뀔 수 있습니다.
+  <footer>출처: 네이버 블로그 오덕포텐 「AGF 2026 코스프레 모델 부스 배치 명단」(2026.12.3 업데이트 기준). 배치도는 AGF 2026 공식 부스 배치도 기준입니다. 명단은 행사 전에 바뀔 수 있습니다.
     <a href="https://m.blog.naver.com/kbk518/224497380704" target="_blank" rel="noopener">원문 보기</a></footer>
 </div>
 
@@ -536,7 +532,7 @@ OTHERS.forEach(([code,x,y,w,h,col])=>{const g=el("g",{class:"ghost"+(EXHIB[code]
 
 const gs={};
 BOOTHS.forEach(b=>{
-  const g=el("g",{class:"booth",tabindex:0,role:"button","aria-label":`${b.code} ${b.title}, 모델 ${b.models.length}명`});
+  const g=el("g",{class:"booth",tabindex:0,role:"button","aria-label":`${b.code} ${b.title}, 모델 ${nPresent(b)}명`});
   const cx=b.x+b.w/2;
   // 작은 부스는 손가락으로 누르기 쉽게 보이지 않는 터치 영역을 넓힘
   if(b.w<30||b.h<30){const pw=Math.max(b.w,30),ph=Math.max(b.h,30);el("rect",{x:cx-pw/2,y:b.y+b.h/2-ph/2,width:pw,height:ph,class:"hit"},g)}
@@ -549,7 +545,7 @@ BOOTHS.forEach(b=>{
     el("text",{x:cx,y:ly,"text-anchor":"middle",class:"tag"},g,b.title.split(" · ")[0]+" "+b.code);}
   // 인원 배지
   if(b.models.length){const bx=b.x+b.w-2,by=b.y+2;el("circle",{cx:bx,cy:by,r:8,class:"cnt"},g);
-  el("text",{x:bx,y:by+3,"text-anchor":"middle",class:"cnt-t"},g,b.models.length);}
+  el("text",{x:bx,y:by+3,"text-anchor":"middle",class:"cnt-t"},g,nPresent(b));}
   g.addEventListener("click",()=>show(b));
   g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(b)}});
   gs[b.code]=g;
@@ -736,12 +732,12 @@ const SCHED={
  "12/5":`15:00-16:00|포토타임 (무료)|부스 코스어 전체로 추정`,
  "12/6":`15:00-16:00|포토타임 (무료)|부스 코스어 전체로 추정`}},
  A04:{src:"미우뮤 님 X 공지 (스텔라 소라, 셀카 시간 제외)",note:"스텔라 소라 코스어 일정만 있습니다. 명일방주·작혼 코스어 시간표는 공개되지 않았습니다. 4인 단체 포토타임은 3일 모두로 봤습니다.",days:{
- "12/4":`16:20-16:50|무대 코스프레 쇼|
-17:15-18:00|스텔라 소라 4인 단체 포토타임|`,
- "12/5":`16:20-16:50|무대 코스프레 쇼|
-17:15-18:00|스텔라 소라 4인 단체 포토타임|`,
- "12/6":`17:00-17:30|무대 코스프레 쇼|
-17:15-18:00|스텔라 소라 4인 단체 포토타임|`}},
+ "12/4":`16:20-16:50|무대 코스프레 쇼|미우뮤 · 타카네 · 마요네즈 · 노에 (추정)
+17:15-18:00|스텔라 소라 4인 단체 포토타임|미우뮤 · 타카네 · 마요네즈 · 노에 (추정)`,
+ "12/5":`16:20-16:50|무대 코스프레 쇼|미우뮤 · 타카네 · 마요네즈 · 노에 (추정)
+17:15-18:00|스텔라 소라 4인 단체 포토타임|미우뮤 · 타카네 · 마요네즈 · 노에 (추정)`,
+ "12/6":`17:00-17:30|무대 코스프레 쇼|미우뮤 · 타카네 · 마요네즈 · 노에 (추정)
+17:15-18:00|스텔라 소라 4인 단체 포토타임|미우뮤 · 타카네 · 마요네즈 · 노에 (추정)`}},
  A32:{src:"밸로프 부스 코스어 타임테이블",note:"12/4(금), 12/5(토) 이틀만 출전합니다.",days:{
  "12/4":`11:00-11:30|코스어 타임|갸니 · 달샤샤
 13:00-13:30|코스어 타임|갸니 · 달샤샤
@@ -801,7 +797,7 @@ const SCHED={
 15:25-15:55|코스어 타임|1층 부스
 16:25-16:55|코스어 타임|2층 부스
 17:30-18:00|코스어 타임|1층 부스`}},
- A06:{src:"페이트/그랜드 오더 부스 스테이지 시간표 (금~일)",note:"출연 모델은 아직 공개되지 않았습니다. 이름에 \"코스프레\"가 들어간 순서만 촬영 일정으로 칩니다.",days:{
+ A06:{src:"페이트/그랜드 오더 부스 스테이지 시간표 (금~일)",note:"순서별 출연 코스어는 공개되지 않았습니다. 이름에 \"코스프레\"가 들어간 순서만 촬영 일정으로 칩니다.",days:{
  "12/4":`10:30-11:30|퀴즈 오브 페이트 (1)|
 11:30-12:30|RZ COS 코스프레 스테이지 (1)|
 12:30-13:30|퀴즈 오브 페이트 (2)|
@@ -822,7 +818,7 @@ const SCHED={
 14:30-15:30|퀴즈 오브 페이트 (7)|
 15:30-16:30|RZ COS 코스프레 스테이지 (5)|
 16:30-18:00|대미지 트라이얼 (3)|`}},
- A02:{src:"실버 팰리스 「실버니아 사건의 무대」 시간표 (금~일)",note:"출연 코스어별 날짜는 공개되지 않았습니다. 코스프레 갈라쇼와 클로징 인사만 촬영 일정으로 칩니다.",days:{
+ A02:{src:"실버 팰리스 「실버니아 사건의 무대」 시간표 (금~일)",note:"출연 코스어별 날짜는 공개되지 않아 3일 모두 나오는 것으로 봤습니다. 코스프레 갈라쇼와 클로징 인사만 촬영 일정으로 칩니다.",days:{
  "12/4":`11:00-11:20|코스프레 갈라쇼|실버 팰리스: 은빛 스테이지
 11:30-12:30|추리쇼|실버니아 긴급 수사: 늑대인간의 정체를 밝혀라!
 13:00-14:00|성우 토크쇼|캐릭터 프로파일링: 취조실 토크
@@ -923,7 +919,7 @@ const SCHED={
 16:00-16:30|다같이 가위바위보|
 16:30-17:00|코스플레이쇼: 도산소옥 / 샬레|빛베리 · 온기
 17:00-17:30|아주르 특별 교역소 (럭키드로우)|`}},
- A11:{src:"스마일게이트 무대 시간표 - 미래시 · 카오스 제로 나이트메어 (금~일)",note:"출연 코스어별 날짜는 아직 공개되지 않았습니다. 미래시는 ON STAGE·인사 타임, 카제나는 코스어 그리팅·코스어 포토타임만 촬영 일정으로 칩니다. 카제나 시간은 그림에서 읽은 대략값입니다.",days:{
+ A11:{src:"스마일게이트 무대 시간표 - 미래시 · 카오스 제로 나이트메어 (금~일)",note:"출연 코스어별 날짜는 공개되지 않아 3일 모두 나오는 것으로 봤습니다. 미래시는 ON STAGE·인사 타임, 카제나는 코스어 그리팅·코스어 포토타임만 촬영 일정으로 칩니다. 카제나 시간은 그림에서 읽은 대략값입니다.",days:{
  "12/4":`10:00-11:00|미래시 ON STAGE : 리터너를 이겨라|리터너 런웨이와 아케이드
 10:00-11:00|[카제나] 코스어 그리팅|
 11:00-12:00|[카제나] 퀴즈 타임 & 코스어 포토타임|
@@ -1012,6 +1008,7 @@ const baseName=n=>norm(n.replace(/\(.*?\)/g,""));
 // 사용자 판단(2026-12-03): 실버 팰리스·요스타·페이트·스마일게이트는 큰 부스라 3일 모두 나오는 것으로 예상
 // 사용자 확인: 브라운더스트2는 3일 모두 출연, 아우터플레인은 시간표에 없는 날은 안 나옴(금요일 강인경)
 const ALL3={A02:1,A04:1,A06:1,A11:1,A10:1,A12:1,D08:1},SCHED_ONLY={A35:1};
+function nPresent(b){return b.models.filter(m=>!/불참/.test(m.ch||"")).length}
 function modelDays(b,m){
   if(/불참/.test(m.ch||""))return{known:ALLD,days:[]};
   const found=new Set();
@@ -1030,7 +1027,7 @@ function show(b,tab,day){
   const sc=SCHED[b.code];tab=sc?(tab||(b.models.length?"list":"time")):"list";
   const days=sc?Object.keys(sc.days):[];day=day||(days.includes(todayKey())?todayKey():days[0]);cur={tab,day};
   const t=norm(q.value);
-  let html=`<div class="phead"><h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${b.models.length}명</div>`;
+  let html=`<div class="phead"><h2>${esc(b.title)}</h2><div class="bmeta">부스 ${b.code}${b.note?" · "+esc(b.note):""} · 모델 ${nPresent(b)}명</div>`;
   if(sc)html+=`<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="list" aria-selected="${tab==="list"}">모델 명단</button><button type="button" role="tab" data-tab="time" aria-selected="${tab==="time"}">시간표</button></div>`;
   html+=`</div><div class="plist">`;
   if(tab==="time"){
@@ -1166,7 +1163,7 @@ function renderCards(){
 function shotInfo(){
   let bar=document.getElementById("shotbar");
   if(!bar){bar=document.createElement("div");bar.id="shotbar";bar.className="shotbar";cardSum.after(bar)}
-  const total=BOOTHS.reduce((n,b)=>n+b.models.length,0);
+  const total=BOOTHS.reduce((n,b)=>n+nPresent(b),0);
   bar.innerHTML=`<span>이름을 누르면 촬영 완료로 줄이 그어집니다 · 촬영 ${SHOT.size} / ${total}명</span>${SHOT.size>FIXED.size?'<button type="button" id="shotReset">촬영 표시 모두 지우기</button>':""}`;
   const r=document.getElementById("shotReset");
   if(r)r.onclick=()=>{if(confirm("촬영 완료 표시를 모두 지울까요?")){SHOT.clear();FIXED.forEach(k=>SHOT.add(k));saveShot();document.querySelectorAll(".shot").forEach(e=>{if(!FIXED.has(e.dataset.shot))e.classList.remove("shot")});shotInfo()}};
@@ -1211,13 +1208,21 @@ function renderPlan(){
     left+=today.length;unkN+=unk.length;
     const sc=SCHED[b.code]&&SCHED[b.code].days[d];
     if(sc&&today.length){
+      const cov=new Set();
       sc.forEach(r=>{const t=slotTime(r.tm);if(!t)return;const txt=norm((r.ev+" "+r.sub).replace(/휴식\s*:.*$/,""));   // 휴식 중인 사람은 빼고 봄
         const any=b.models.filter(m=>baseName(m.name)&&txt.includes(baseName(m.name)));
         const who=today.filter(([m])=>baseName(m.name)&&txt.includes(baseName(m.name)));
         const rule=boothRule(b.code);if(rule&&!rule.test(r.ev))return;   // 부스별로 정한 촬영 일정만
         if(any.length&&!who.length)return;                 // 나오는 사람을 다 찍음
         if(!rule&&!any.length&&(!GENERIC.test(r.ev+" "+r.sub)||/오디오/.test(r.ev)))return; // 사진과 무관한 행사
-        slots.push({b,r,t,who:who.length?who:today,all:!who.length})});
+        // 이름이 없으면 그 행사 소그룹(미래시·카제나)만, 그것도 없으면 그날 출연자 전체
+        const g=/카제나/.test(r.ev)?/카오스/:/미래시/.test(r.ev)?/미래시/:null;
+        const grpW=!who.length&&g?today.filter(([m])=>g.test(m.grp||"")):[];
+        const w=who.length?who:grpW.length?grpW:today;w.forEach(([m])=>cov.add(m));
+        slots.push({b,r,t,who:w,all:!who.length&&!grpW.length})});
+      // 그날 나오지만 어느 일정에도 안 들어간 사람(예: 요스타 명일방주)은 빈 시간에 들르기로
+      const rest=today.filter(([m])=>!cov.has(m));
+      if(rest.length||unk.length)free.push({b,today:rest,unk});
     }else if(today.length||unk.length||(sc&&boothRule(b.code))){
       // 출연 날짜는 미공개지만 정해진 무대 일정이 있는 부스(예: 미래시)는 일정에도 보여 줌 - 추천 코스에서는 계속 '빈 시간에 들르기'로만 씀
       const rule=boothRule(b.code);
@@ -1231,7 +1236,7 @@ function renderPlan(){
   const names=(list,b)=>list.map(([m,x])=>shotSpan(b,m)+(x&&x.known.length===3&&x.days.length===1?'<span class="only">이날만</span>':"")).join(" · ");
   planSum.textContent=`${DAYNAME[d]} 아직 안 찍은 출연자 ${left}명${unkN?` · 날짜 미공개 ${unkN}명`:""} · 이름을 누르면 줄이 그어지고 계획에서 빠집니다.`;
   let h="";
-  const R=buildRoute(slots,free,d);lastRoute=R;
+  const R=buildRoute(slots,free,d);
   if(VIEW==="route"){planBody.innerHTML=routeHtml(R,d,tk,nm);bindRoute();return}
   if(slots.length){
     h+=`<h3>시간이 정해진 일정</h3><ol class="pt">`;
@@ -1252,14 +1257,12 @@ function bindRoute(){
   const rs=document.getElementById("rtStart");
   if(rs)rs.onchange=()=>{routeStart=rs.value?toMin(rs.value):null;renderPlan()};
   const ra=document.getElementById("rtAuto");if(ra)ra.onclick=()=>{routeStart=null;renderPlan()};
-  const rm=document.getElementById("rtMap");if(rm)rm.onclick=()=>{routeOnMap=!routeOnMap;renderPlan();if(routeOnMap)document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"})};
-  drawRoute();
   planBody.querySelectorAll("[data-pb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.pb);
     document.getElementById("mapbox").scrollIntoView({behavior:"smooth",block:"start"});show(b,SCHED[b.code]?"time":"list",d);focusBooth(b)});
 }
 // 추천 경로: 남은(줄 안 그은) 사람을 최대한 많이 찍도록 시간표 일정·자유 부스를 고르는 순서
 // 점수 = 새로 찍을 사람(그날만 3, 보통 1, 날짜 미공개 0.5, 오늘 마지막 기회면 2.5배) ÷ 걸리는 시간(이동+대기+촬영)
-let routeStart=null,routeOnMap=false,lastRoute=null;
+let routeStart=null;
 const OPEN=9*60+30,CLOSE=18*60;
 const ctrOf=b=>[b.x+b.w/2,b.y+b.h/2];
 const walkMin=(p,b)=>{if(!p)return 0;const c=ctrOf(b),dd=Math.hypot(c[0]-p[0],c[1]-p[1]);return dd<8?0:Math.round(1+dd/110)};
@@ -1302,8 +1305,23 @@ function buildRoute(slots,free,d){
   }
   bestS.done.forEach(k=>done.add(k));
   let t,pos,steps=bestS.steps.map(x=>({...x,ks:[...x.ks]}));
+  // 빔 탐색이 놓친 사람: 이미 짠 순서 사이 빈 시간에 그 사람 일정을 끼워 넣을 수 있으면 넣음(뒤 일정 시각은 그대로)
+  for(let tries=0;tries<20;tries++){
+    let ins=null;
+    kOpts.forEach(o=>{if(ins)return;const ks=o.kk.filter(k=>!done.has(k));if(!ks.length)return;
+      for(let i=0;i<=steps.length&&!ins;i++){
+        const pv=steps[i-1],nx=steps[i];
+        const t0=pv?pv.s0+pv.dur:start,p0=pv?ctrOf(pv.o.b):null;
+        const s0=Math.max(t0+walkMin(p0,o.b),o.a);if(o.e-s0<10)continue;
+        const dur=Math.min(o.e-s0,20);
+        if(nx?s0+dur+walkMin(ctrOf(o.b),nx.o.b)>nx.s0:s0+dur>CLOSE)continue;
+        ins={i,st:{o,ks,s0,dur}};
+      }});
+    if(!ins)break;
+    steps.splice(ins.i,0,ins.st);ins.st.ks.forEach(k=>done.add(k));
+  }
   // 같은 부스의 날짜 미공개 사람은 그 자리에서 같이
-  steps.forEach(st=>st.o.keys.forEach(k=>{if(!done.has(k)){st.ks.push(k);done.add(k)}}));
+  steps.forEach(st=>opts.filter(o=>o.b===st.o.b&&(o===st.o||!o.slot)).forEach(o=>o.keys.forEach(k=>{if(!done.has(k)){st.ks.push(k);done.add(k)}})));
   // 2단계: 빈 시간에 날짜 미공개 부스를 끼워 넣기(다음 일정에 늦지 않을 때만)
   const res=[];t=start;pos=null;
   const fill=(nextB,deadline)=>{
@@ -1334,7 +1352,7 @@ function buildRoute(slots,free,d){
 }
 function routeHtml(R,d,tk,nm){
   const st=hm(R.start);
-  let h=`<div class="route"><h3>추천 경로<span class="ctl">시작 <input type="time" id="rtStart" value="${st}" step="300">${routeStart!=null?'<button type="button" id="rtAuto">자동</button>':""}<button type="button" id="rtMap" aria-pressed="${routeOnMap}">지도에 경로 보기</button></span></h3>`;
+  let h=`<div class="route"><h3>추천 경로<span class="ctl">시작 <input type="time" id="rtStart" value="${st}" step="300">${routeStart!=null?'<button type="button" id="rtAuto">자동</button>':""}</span></h3>`;
   if(!R.steps.length)return h+`<p class="rsum">이 시간 이후로 찍을 수 있는 사람이 없습니다.</p></div>`;
   h+=`<ol class="rt">`;
   R.steps.forEach(s=>{const e=s.s0+s.dur,sm=soonOf(d,s.s0),cls=dayPast(d)?"past":tk&&nm>=s.s0&&nm<e?"now":tk&&nm>=e?"past":soonCls(sm);
@@ -1347,15 +1365,6 @@ function routeHtml(R,d,tk,nm){
   h+=` 시간표에 정해진 일정을 먼저 넣고, 시간표 없는 부스는 그 사이 빈 시간에만 넣었습니다. 이동 시간은 지도 거리로 어림한 값이고, 한 곳에 최대 20분 머문다고 잡았습니다.</p></div>`;
   return h;
 }
-function drawRoute(){
-  const old=document.getElementById("route");if(old)old.remove();
-  if(!routeOnMap||!lastRoute||!lastRoute.steps.length)return;
-  const g=el("g",{id:"route"});const pts=lastRoute.steps.map(s=>ctrOf(s.o.b));
-  el("polyline",{points:pts.map(p=>p.join(",")).join(" "),class:"rl"},g);
-  const seen={};
-  lastRoute.steps.forEach((s,i)=>{const [x,y]=pts[i],c=s.o.b.code,k=seen[c]=(seen[c]||0)+1;
-    const ox=(k-1)*11;el("circle",{cx:x+ox,cy:y-9,r:6.5,class:"rc"},g);el("text",{x:x+ox,y:y-9,class:"rn"},g,String(i+1))});
-}
 renderPlan();planReady=true;
 setInterval(()=>{if(todayKey()===planDay)renderPlan()},60000);
 
@@ -1363,7 +1372,7 @@ setInterval(()=>{if(todayKey()===planDay)renderPlan()},60000);
 const livebar=document.getElementById("livebar");
 const NOTCOS=/오디오|점심|글루톡|개발진|탑승 이벤트/;
 // 부스별 촬영 일정으로 치는 행사(사용자 지정): 이 부스들은 여기 맞는 행사만 추천 코스·정해진 일정·반짝임에 씀
-function boothRule(code){return ({A16:/코스플레이쇼/,A02:/코스프레 갈라쇼|클로징 인사/,A13:/단체 포토타임/,A06:/코스프레/,A11:/ON STAGE|인사 타임|코스어/,A12:/포토타임/,A17:/코스프레|포토존/,A33:/웰컴 그리팅/,A10:/코스어 타임/,A05:/포토/,A20:/포토타임/,D17:/포토타임/,A32:/코스어 타임/,A04:/포토타임|코스프레 쇼/,A35:/^포토존/,D20:/포토타임/,B03:/플레이어 무대/,B07:/포토타임/})[code]||null}
+function boothRule(code){return ({A16:/코스플레이쇼/,A02:/코스프레 갈라쇼|클로징 인사/,A13:/단체 포토타임/,A06:/코스프레/,A11:/ON STAGE|인사 타임|코스어/,A12:/포토타임/,A17:/코스프레|포토존/,A33:/웰컴 그리팅/,A10:/코스어 타임/,A05:/포토/,A20:/포토타임/,D17:/포토타임/,A32:/코스어 타임/,A04:/포토타임|코스프레 쇼/,A35:/^포토존/,D20:/포토타임/,B03:/코스플레이어 무대/,B07:/포토타임/})[code]||null}
 function isCosRow(b,r){
   const rule=boothRule(b.code);if(rule)return rule.test(r.ev);
   const ev=r.ev+" "+r.sub;if(NOTCOS.test(r.ev))return false;
