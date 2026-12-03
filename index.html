@@ -1023,7 +1023,7 @@ function renderCards(){
     cardSum.textContent=`${DAYNAME[ld]} 출연 확인 ${total}명 · 날짜 정보가 없는 부스 ${unkB}곳은 '날짜 미공개'로 따로 표시`;}
   else cardSum.textContent="날짜를 누르면 그날 나오는 사람을 부스별로 나눠 보여줍니다.";
   // 지금 진행 중 → 1~10분 뒤 시작 → 11~20분 뒤 시작 순으로 맨 위에
-  const urg=b=>{const c=gs[b.code]&&gs[b.code].classList;return c&&c.contains("live")?-1:SOONMIN&&SOONMIN[b.code]!=null?SOONMIN[b.code]:999};list.sort((a,b)=>urg(a.b)-urg(b.b));
+  const urg=b=>{const c=gs[b.code]&&gs[b.code].classList;return c&&c.contains("live")?-1:SOONMIN&&SOONMIN[b.code]!=null?SOONMIN[b.code]:999};list.sort((a,b)=>urg(a.b)-urg(b.b)||(urg(a.b)<999?a.b.code.localeCompare(b.b.code):0));   // 진행 중·곧 시작끼리는 위쪽 줄과 같은 순서(부스 번호순)
   shotInfo();
   cards.innerHTML="";
   list.forEach(({b,g})=>{
@@ -1275,7 +1275,7 @@ function renderLive(){
       const a=el("g",{class:right?"ll":"lr"},g);el("path",{d,class:"lv"},a);
       el("text",{x:right?x0+tip+w/2:x0-tip-w/2,y:cy,class:"lt"},a,"LIVE")})}
   const lk=live.map(([b])=>b.code).join()+"|"+soon.map(([b,,m])=>b.code+":"+m).join();if(lk!==lastLiveKey){lastLiveKey=lk;renderCards()}
-  soon.sort((x,y)=>x[2]-y[2]);
+  soon.sort((x,y)=>x[2]-y[2]||x[0].code.localeCompare(y[0].code));
   livebar.innerHTML=(live.length?`<b>● 지금 진행 중</b>`+live.map(([b,r])=>`<button type="button" data-lb="${b.code}">${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"")
     +(soon.length?`<b class="${soon[0][2]<=10?"s1":"s2"}">◷ 곧 시작</b>`+soon.map(([b,r,m])=>`<button type="button" class="${m<=10?"s1":"s2"}" data-lb="${b.code}">${m}분 후 · ${b.code} ${esc(b.title)} · ${esc(r.ev)}</button>`).join(""):"");
   livebar.querySelectorAll("[data-lb]").forEach(x=>x.onclick=()=>{const b=BOOTHS.find(y=>y.code===x.dataset.lb);show(b,"time",d);focusBooth(b)});
